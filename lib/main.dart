@@ -1,7 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'data/observation_store.dart';
 
 void main() {
-  runApp(const PlantDoctorApp());
+  runApp(
+    // L'historique des observations est partagé par toute l'application.
+    ChangeNotifierProvider(
+      create: (_) => ObservationStore(),
+      child: const PlantDoctorApp(),
+    ),
+  );
 }
 
 class PlantDoctorApp extends StatelessWidget {
@@ -12,6 +21,7 @@ class PlantDoctorApp extends StatelessWidget {
     return const MaterialApp(
       title: 'PlantDoctor AI',
       debugShowCheckedModeBanner: false,
+      // TODO(équipe) : remplacer par l'écran d'accueil (lib/screens/).
       home: Scaffold(),
     );
   }
