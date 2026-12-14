@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-import '../models/leaf_category.dart';
 import '../models/plant_observation.dart';
 
 /// État PARTAGÉ entre plusieurs écrans (Analyse, Historique, Accueil) :
@@ -19,7 +18,7 @@ class ObservationStore extends ChangeNotifier {
 
   PlantObservation add({
     required String imageId,
-    required LeafCategory category,
+    required String category,
     String notes = '',
     DateTime? date,
   }) {
@@ -49,7 +48,7 @@ class ObservationStore extends ChangeNotifier {
   }
 
   /// Filtre par catégorie et/ou par jour (null = pas de filtre).
-  List<PlantObservation> filter({LeafCategory? category, DateTime? day}) {
+  List<PlantObservation> filter({String? category, DateTime? day}) {
     return observations.where((o) {
       if (category != null && o.category != category) return false;
       if (day != null &&

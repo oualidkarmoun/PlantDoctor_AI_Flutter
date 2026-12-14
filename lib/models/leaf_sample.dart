@@ -1,10 +1,10 @@
-import 'leaf_category.dart';
-
 /// Une image de feuille de la galerie (jeu d'essai local).
 class LeafSample {
   final String id;
   final String assetPath;
-  final LeafCategory simulatedCategory;
+
+  /// Catégorie prédéfinie : 'Feuille saine', 'Taches visibles' ou 'Jaunissement'.
+  final String simulatedCategory;
   final List<String> visualSigns;
 
   const LeafSample({

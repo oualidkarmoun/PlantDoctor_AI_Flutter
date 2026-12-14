@@ -1,10 +1,8 @@
-import 'leaf_category.dart';
-
 /// Une observation enregistrée dans l'historique.
 class PlantObservation {
   final String id;
   final String imageId;
-  final LeafCategory category;
+  final String category;
   final DateTime date;
   final String notes;
 
