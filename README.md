@@ -16,23 +16,16 @@ flutter test
 
 ```
 lib/
-  main.dart                    Point d'entrée + navigation (Accueil / Galerie / Historique)
-  models/
-    leaf_sample.dart           LeafSample(id, assetPath, simulatedCategory, visualSigns)
-    plant_observation.dart     PlantObservation(id, imageId, category, date, notes)
-  data/
-    leaf_catalog.dart          Catalogue local des images (≥ 6)
-    category_sheets.dart       Contenu des fiches par catégorie
-  screens/
-    home_screen.dart           Accueil
-    gallery_screen.dart        Galerie
-    analysis_screen.dart       Analyse (chargement + résultat simulé)
-    sheet_screen.dart          Fiche
-    history_screen.dart        Historique (+ filtres)
-  widgets/                     Widgets réutilisables
-assets/leaves/                 Images des feuilles (+ sources des images)
-test/                          Tests
+  main.dart     Point d'entrée
+  models/       Classes de données (LeafSample, PlantObservation)
+  screens/      Écrans (Accueil, Galerie, Analyse, Fiche, Historique)
+  widgets/      Widgets réutilisables
+  data/         Catalogue local et données
+assets/leaves/  Images des feuilles
+test/           Tests
 ```
+
+Les dossiers sont vides : chaque membre ajoute ses fichiers.
 
 ## Répartition (à compléter par l'équipe)
 
