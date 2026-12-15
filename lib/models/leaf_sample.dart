@@ -10,4 +10,5 @@ class LeafSample {
     required this.simulatedCategory,
     required this.visualSigns,
   });
+  
 }
