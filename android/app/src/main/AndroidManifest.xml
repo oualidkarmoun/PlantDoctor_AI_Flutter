@@ -5,6 +5,13 @@
          (galerie intégrée et galerie du téléphone). -->
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.flash" android:required="false"/>
+    <!-- Vibration courte quand le résultat de l'analyse s'affiche. -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- Rappel « revérifier la plante » dans 3 jours :
+         afficher des notifications (Android 13+, demandée à l'utilisateur)
+         et reprogrammer les rappels après un redémarrage du téléphone. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Galerie du téléphone : image_picker utilise le sélecteur de photos
          d'Android (13+), aucune permission de stockage n'est nécessaire. -->
     <application
@@ -33,6 +40,25 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Notifications programmées (flutter_local_notifications). -->
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
+        <!-- Widget d'écran d'accueil : dernière analyse (home_widget). -->
+        <receiver android:name=".PlantDoctorWidgetProvider" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plant_doctor_widget_info" />
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

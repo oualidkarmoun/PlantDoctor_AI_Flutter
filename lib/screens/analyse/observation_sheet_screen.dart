@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../data/category_sheet_contents.dart';
 import '../../models/analysis_result.dart';
 import '../../models/leaf_sample.dart';
+import '../../services/appareil/share_service.dart';
 import '../../services/stockage/observation_store.dart';
 import '../../widgets/feuille/leaf_image.dart';
 import '../../widgets/commun/analysis_mode_banner.dart';
@@ -53,6 +54,26 @@ class _SheetScreenState extends State<SheetScreen> {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
+  String? get _leafName => widget.sample == null
+      ? null
+      : '${widget.sample!.displayName} · ${widget.sample!.plant}';
+
+  /// Partage la photo, la catégorie et le score (WhatsApp, e-mail…).
+  Future<void> _share() async {
+    try {
+      await ShareService.shareResult(
+        result: widget.result,
+        photoPath: widget.photoPath,
+        assetPath: widget.sample?.assetPath,
+        leafName: _leafName,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Partage impossible : $e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = widget.result;
@@ -72,7 +93,16 @@ class _SheetScreenState extends State<SheetScreen> {
           ];
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Fiche d'observation")),
+      appBar: AppBar(
+        title: const Text("Fiche d'observation"),
+        actions: [
+          IconButton(
+            tooltip: 'Partager',
+            icon: const Icon(Icons.share_outlined),
+            onPressed: _share,
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -170,6 +200,13 @@ class _SheetScreenState extends State<SheetScreen> {
               hintText: 'Ex. : feuille du bas, plant n°2, photo prise le matin',
               border: OutlineInputBorder(),
             ),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('share-sheet'),
+            icon: const Icon(Icons.share_outlined),
+            label: const Text('Partager le résultat'),
+            onPressed: _share,
           ),
           const SizedBox(height: 8),
           FilledButton.icon(
