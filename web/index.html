@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PlantDoctor AI</title>
+  <meta name="claude:search" content="Version web de test de l'application Flutter PlantDoctor AI. On choisit une image de feuille dans une galerie, on lance une analyse simulée, on lit une fiche d'observation et on enregistre l'observation dans un historique filtrable. Interface mobile Material verte, prototype d'application d'observation de plantes.">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+  <style>
+    html,body{margin:0;height:100%;background:#1E5631}
+    #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:16px/1.5 system-ui,sans-serif;color:#fff}
+    #loading div{width:40px;height:40px;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:s 1s linear infinite;margin-bottom:12px}
+    @keyframes s{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){#loading div{animation:none}}
+  </style>
+</head>
+<body>
+  <div id="loading"><div></div>Chargement de PlantDoctor AI…</div>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
