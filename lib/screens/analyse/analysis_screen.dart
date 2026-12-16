@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,8 @@ import '../../models/analysis_result.dart';
 import '../../models/leaf_category.dart';
 import '../../models/leaf_sample.dart';
 import '../../services/ia/analysis_mode_settings.dart';
+import '../../services/appareil/reminder_service.dart';
+import '../../services/appareil/vibration_service.dart';
 import '../../services/ia/leaf_classifier.dart';
 import '../../widgets/feuille/category_chip.dart';
 import '../../widgets/feuille/leaf_image.dart';
@@ -73,8 +76,17 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
             resultFromModel(out, expected: widget.sample?.simulatedCategory);
       }
       if (!mounted) return;
-      HapticFeedback.mediumImpact();
       setState(() => _result = result);
+      // Courte vibration à l'affichage du résultat.
+      unawaited(VibrationService.resultShown());
+      // Taches / jaunissement : rappel dans 3 jours pour revérifier.
+      unawaited(ReminderService.scheduleIfNeeded(
+        result: result,
+        imageKey: widget.sample?.id ?? widget.photoPath!,
+        leafName: widget.sample == null
+            ? null
+            : '${widget.sample!.displayName} · ${widget.sample!.plant}',
+      ));
     } catch (e) {
       if (!mounted) return;
       HapticFeedback.heavyImpact();
