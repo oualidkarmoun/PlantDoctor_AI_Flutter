@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import 'screens/app_shell.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/splash_screen.dart';
-import 'services/analysis_settings.dart';
 import 'services/app_preferences.dart';
 import 'services/classifier_factory.dart';
 import 'services/home_widget_service.dart';
@@ -30,12 +29,11 @@ Future<void> main() async {
 }
 
 /// Racine de l'application.
-/// État PARTAGÉ (historique, mode d'analyse, onglet, préférences, classifieur)
+/// État PARTAGÉ (historique, onglet, préférences, classifieur)
 /// -> Provider. État LOCAL (sélection, chargement, filtres) -> setState.
 class PlantDoctorApp extends StatelessWidget {
   final ObservationStore store;
   final LeafClassifier classifier;
-  final AnalysisSettings? settings;
   final AppPreferences? preferences;
   final bool showSplash;
 
@@ -46,7 +44,6 @@ class PlantDoctorApp extends StatelessWidget {
     super.key,
     required this.store,
     required this.classifier,
-    this.settings,
     this.preferences,
     this.showSplash = true,
     this.showGuide = true,
@@ -57,7 +54,6 @@ class PlantDoctorApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: store),
-        ChangeNotifierProvider(create: (_) => settings ?? AnalysisSettings()),
         ChangeNotifierProvider(create: (_) => preferences ?? AppPreferences()),
         ChangeNotifierProvider(create: (_) => ShellController()),
         Provider<LeafClassifier>.value(value: classifier),

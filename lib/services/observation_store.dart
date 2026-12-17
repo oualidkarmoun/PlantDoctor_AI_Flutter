@@ -99,7 +99,6 @@ class ObservationStore extends ChangeNotifier {
       date: now,
       notes: notes.trim(),
       score: result.score,
-      mode: result.mode,
     );
     _items.add(obs);
     notifyListeners();

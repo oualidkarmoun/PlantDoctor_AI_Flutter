@@ -212,15 +212,6 @@ class _CameraScreenState extends State<CameraScreen>
     }
   }
 
-  Future<void> _openGallery() async {
-    try {
-      final path = await PhotoService.pickFromGallery();
-      if (path != null && mounted) Navigator.pop(context, path);
-    } catch (e) {
-      _toast("Impossible d'ouvrir la galerie : $e");
-    }
-  }
-
   Future<void> _systemCamera() async {
     try {
       final path = await PhotoService.takeWithSystemCamera();
@@ -411,12 +402,8 @@ class _CameraScreenState extends State<CameraScreen>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          IconButton.filledTonal(
-            tooltip: 'Importer depuis la galerie',
-            iconSize: 28,
-            icon: const Icon(Icons.photo_library_outlined),
-            onPressed: _busy ? null : _openGallery,
-          ),
+          // Même largeur que le bouton de droite : le déclencheur reste centré.
+          const SizedBox(width: 52),
           GestureDetector(
             key: const Key('camera-shutter'),
             onTap: _capture,
@@ -465,13 +452,6 @@ class _CameraScreenState extends State<CameraScreen>
               icon: const Icon(Icons.photo_camera_outlined),
               label: const Text('Utiliser l’appareil photo du téléphone'),
               onPressed: _systemCamera,
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
-              icon: const Icon(Icons.photo_library_outlined),
-              label: const Text('Importer depuis la galerie'),
-              onPressed: _openGallery,
             ),
           ],
         ),

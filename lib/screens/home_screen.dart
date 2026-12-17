@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../data/leaf_catalog.dart';
 import '../models/leaf_category.dart';
 import '../services/app_preferences.dart';
 import '../services/observation_store.dart';
@@ -10,8 +9,8 @@ import '../services/shell_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/date_format.dart';
 import '../widgets/leaf_image.dart';
-import '../widgets/mode_selector.dart';
 import '../widgets/pd_ui.dart';
+import '../widgets/photo_capture.dart';
 import 'onboarding_screen.dart';
 import 'settings_screen.dart';
 
@@ -89,18 +88,12 @@ class HomeScreen extends StatelessWidget {
                 children: [
                   const _HeroCard(),
                   const SizedBox(height: 14),
-                  Text('Mode d’analyse',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                          fontSize: 13, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 7),
-                  const ModeSelector(),
-                  const SizedBox(height: 12),
                   FilledButton.icon(
                     key: const Key('start-observation'),
                     icon: const Icon(Icons.center_focus_strong_outlined,
                         size: 20),
                     label: const Text('Nouvelle observation'),
-                    onPressed: () => shell.goTo(ShellController.gallery),
+                    onPressed: () => captureAndAnalysePhoto(context),
                   ),
                   const SizedBox(height: 12),
                   PdCard(
@@ -156,7 +149,6 @@ class HomeScreen extends StatelessWidget {
                           onTap: () => shell.goTo(ShellController.history),
                           child: Row(children: [
                             LeafImage(
-                                assetPath: findSample(o.imageId)?.assetPath,
                                 filePath: o.imagePath,
                                 width: 36,
                                 height: 36,
@@ -166,9 +158,7 @@ class HomeScreen extends StatelessWidget {
                               child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                        findSample(o.imageId)?.plant ??
-                                            'Photo personnelle',
+                                    Text('Photo de feuille',
                                         style: const TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w600)),

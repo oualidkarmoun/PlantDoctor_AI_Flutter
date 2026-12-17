@@ -8,14 +8,10 @@ import '../models/leaf_category.dart';
 /// Partage de la fiche (WhatsApp, e-mail, etc.) : photo + catégorie + score.
 class ShareService {
   static String shareText(AnalysisResult r, {String? leafName}) {
-    final category =
-        r.isSimulation ? '${r.category.label} (simulation)' : r.category.label;
-    final scoreLabel = r.isSimulation ? 'Score fictif' : 'Confiance';
     return [
-      'PlantDoctor AI : $category',
-      '$scoreLabel : ${(r.score * 100).round()} %',
+      'PlantDoctor AI : ${r.category.label}',
+      'Confiance : ${(r.score * 100).round()} %',
       if (leafName != null) leafName,
-      'Résultat indicatif, non validé par un agronome.',
     ].join('\n');
   }
 

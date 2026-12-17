@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:home_widget/home_widget.dart';
 
-import '../models/analysis_result.dart';
 import '../models/leaf_category.dart';
 import '../models/plant_observation.dart';
 import '../widgets/date_format.dart';
@@ -21,14 +20,11 @@ class HomeWidgetService {
         'widget_color': '#2E7D32',
       };
     }
-    final simulation = latest.mode == AnalysisMode.simulation;
     final argb = latest.category.color.toARGB32();
     return {
-      'widget_title': simulation
-          ? '${latest.category.label} (simulation)'
-          : latest.category.label,
+      'widget_title': latest.category.label,
       'widget_details':
-          '${simulation ? 'Score fictif' : 'Confiance'} : ${(latest.score * 100).round()} % · ${formatDay(latest.date)}',
+          'Confiance : ${(latest.score * 100).round()} % · ${formatDay(latest.date)}',
       'widget_color':
           '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
     };
