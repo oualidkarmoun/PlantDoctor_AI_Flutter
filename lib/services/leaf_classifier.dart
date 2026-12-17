@@ -3,11 +3,27 @@ import 'dart:typed_data';
 import '../models/analysis_result.dart';
 import '../models/leaf_category.dart';
 
+/// Nom, dans labels.txt, de la catégorie de rejet « ce n'est pas une feuille ».
+const notLeafLabel = 'autre';
+
 /// Résultat brut d'un classifieur : probabilités par catégorie.
 class ClassifierOutput {
   final Map<LeafCategory, double> probabilities;
   final Duration inferenceTime;
-  const ClassifierOutput(this.probabilities, this.inferenceTime);
+
+  /// Probabilité « ce n'est pas une feuille » (label `autre` du modèle).
+  /// null si le modèle n'a pas cette sortie.
+  final double? notLeafProbability;
+
+  const ClassifierOutput(this.probabilities, this.inferenceTime,
+      {this.notLeafProbability});
+
+  /// Vrai si « autre » est plus probable que chacune des catégories de feuille.
+  bool get isNotLeaf {
+    final p = notLeafProbability;
+    if (p == null) return false;
+    return probabilities.values.every((v) => p > v);
+  }
 
   LeafCategory get best =>
       probabilities.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
