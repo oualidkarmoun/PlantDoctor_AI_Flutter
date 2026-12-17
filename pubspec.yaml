@@ -38,6 +38,7 @@ dependencies:
   shared_preferences: ^2.3.0
   tflite_flutter: ^0.11.0
   image: ^4.2.0
+  google_mlkit_image_labeling: ^1.0.3
   image_picker: ^1.1.2
   camera: ^0.12.2
   path_provider: ^2.1.6
@@ -51,6 +52,8 @@ dependencies:
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
 
   # The "flutter_lints" package below contains a set of recommended lints to

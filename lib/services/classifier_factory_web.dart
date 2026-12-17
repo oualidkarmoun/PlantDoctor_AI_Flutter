@@ -1,8 +1,12 @@
 import 'dart:typed_data';
 
 import 'leaf_classifier.dart';
+import 'leaf_detector.dart';
 
 LeafClassifier createLeafClassifier() => UnavailableClassifier();
+
+/// Web : pas de ML Kit -> on accepte toutes les photos.
+LeafDetector createLeafDetector() => const AcceptAllLeafDetector();
 
 /// Utilisé dans la version web : tflite_flutter repose sur dart:ffi,
 /// qui n'existe pas dans un navigateur.
