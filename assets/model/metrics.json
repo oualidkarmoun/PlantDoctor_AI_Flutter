@@ -1,0 +1,259 @@
+{
+  "model": "MobileNetV2 (ImageNet) + tête dense, fine-tuning 30 dernières couches",
+  "dataset": "PlantVillage raw/color (Hughes & Salathé 2015), CC BY-SA 3.0",
+  "categories": [
+    "saine",
+    "taches",
+    "jaunissement"
+  ],
+  "class_map": {
+    "Apple___healthy": "saine",
+    "Blueberry___healthy": "saine",
+    "Cherry_(including_sour)___healthy": "saine",
+    "Corn_(maize)___healthy": "saine",
+    "Grape___healthy": "saine",
+    "Peach___healthy": "saine",
+    "Pepper,_bell___healthy": "saine",
+    "Potato___healthy": "saine",
+    "Raspberry___healthy": "saine",
+    "Soybean___healthy": "saine",
+    "Strawberry___healthy": "saine",
+    "Tomato___healthy": "saine",
+    "Apple___Apple_scab": "taches",
+    "Apple___Black_rot": "taches",
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": "taches",
+    "Grape___Black_rot": "taches",
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": "taches",
+    "Pepper,_bell___Bacterial_spot": "taches",
+    "Potato___Early_blight": "taches",
+    "Strawberry___Leaf_scorch": "taches",
+    "Tomato___Bacterial_spot": "taches",
+    "Tomato___Early_blight": "taches",
+    "Tomato___Septoria_leaf_spot": "taches",
+    "Tomato___Target_Spot": "taches",
+    "Orange___Haunglongbing_(Citrus_greening)": "jaunissement",
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": "jaunissement"
+  },
+  "input": {
+    "shape": [
+      1,
+      224,
+      224,
+      3
+    ],
+    "dtype": "float32",
+    "range": "pixels RGB bruts 0-255 (normalisation dans le modèle)"
+  },
+  "split": {
+    "train": 5040,
+    "val": 1080,
+    "test": 1080
+  },
+  "history": {
+    "head": {
+      "accuracy": [
+        0.8587,
+        0.9403,
+        0.9542,
+        0.9617,
+        0.9615,
+        0.9665
+      ],
+      "loss": [
+        0.3712,
+        0.1795,
+        0.1419,
+        0.1233,
+        0.1082,
+        0.102
+      ],
+      "val_accuracy": [
+        0.9315,
+        0.9509,
+        0.9528,
+        0.9537,
+        0.9611,
+        0.963
+      ],
+      "val_loss": [
+        0.2242,
+        0.1556,
+        0.1432,
+        0.1352,
+        0.1168,
+        0.1043
+      ]
+    },
+    "finetune": {
+      "accuracy": [
+        0.9641,
+        0.9754,
+        0.9802
+      ],
+      "loss": [
+        0.0963,
+        0.0728,
+        0.0574
+      ],
+      "val_accuracy": [
+        0.9704,
+        0.9657,
+        0.9704
+      ],
+      "val_loss": [
+        0.0801,
+        0.0903,
+        0.0825
+      ]
+    }
+  },
+  "test": {
+    "accuracy": 0.9731,
+    "confusion_matrix": [
+      [
+        358,
+        2,
+        0
+      ],
+      [
+        21,
+        337,
+        2
+      ],
+      [
+        2,
+        2,
+        356
+      ]
+    ],
+    "per_class": {
+      "saine": {
+        "precision": 0.9396,
+        "recall": 0.9944,
+        "f1": 0.9663,
+        "support": 360
+      },
+      "taches": {
+        "precision": 0.9883,
+        "recall": 0.9361,
+        "f1": 0.9615,
+        "support": 360
+      },
+      "jaunissement": {
+        "precision": 0.9944,
+        "recall": 0.9889,
+        "f1": 0.9916,
+        "support": 360
+      }
+    }
+  },
+  "test_by_source_class": {
+    "Apple___Apple_scab": {
+      "n": 33,
+      "accuracy": 0.9394
+    },
+    "Apple___Black_rot": {
+      "n": 29,
+      "accuracy": 0.8966
+    },
+    "Apple___healthy": {
+      "n": 26,
+      "accuracy": 1.0
+    },
+    "Blueberry___healthy": {
+      "n": 23,
+      "accuracy": 1.0
+    },
+    "Cherry_(including_sour)___healthy": {
+      "n": 27,
+      "accuracy": 1.0
+    },
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": {
+      "n": 34,
+      "accuracy": 1.0
+    },
+    "Corn_(maize)___healthy": {
+      "n": 38,
+      "accuracy": 1.0
+    },
+    "Grape___Black_rot": {
+      "n": 26,
+      "accuracy": 0.9231
+    },
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": {
+      "n": 31,
+      "accuracy": 1.0
+    },
+    "Grape___healthy": {
+      "n": 30,
+      "accuracy": 1.0
+    },
+    "Orange___Haunglongbing_(Citrus_greening)": {
+      "n": 179,
+      "accuracy": 0.9944
+    },
+    "Peach___healthy": {
+      "n": 30,
+      "accuracy": 1.0
+    },
+    "Pepper,_bell___Bacterial_spot": {
+      "n": 29,
+      "accuracy": 0.8966
+    },
+    "Pepper,_bell___healthy": {
+      "n": 34,
+      "accuracy": 1.0
+    },
+    "Potato___Early_blight": {
+      "n": 38,
+      "accuracy": 0.9474
+    },
+    "Potato___healthy": {
+      "n": 19,
+      "accuracy": 1.0
+    },
+    "Raspberry___healthy": {
+      "n": 36,
+      "accuracy": 1.0
+    },
+    "Soybean___healthy": {
+      "n": 28,
+      "accuracy": 1.0
+    },
+    "Strawberry___Leaf_scorch": {
+      "n": 24,
+      "accuracy": 1.0
+    },
+    "Strawberry___healthy": {
+      "n": 32,
+      "accuracy": 1.0
+    },
+    "Tomato___Bacterial_spot": {
+      "n": 27,
+      "accuracy": 0.963
+    },
+    "Tomato___Early_blight": {
+      "n": 25,
+      "accuracy": 1.0
+    },
+    "Tomato___Septoria_leaf_spot": {
+      "n": 31,
+      "accuracy": 1.0
+    },
+    "Tomato___Target_Spot": {
+      "n": 33,
+      "accuracy": 0.697
+    },
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {
+      "n": 181,
+      "accuracy": 0.9834
+    },
+    "Tomato___healthy": {
+      "n": 37,
+      "accuracy": 0.9459
+    }
+  },
+  "tflite_keras_agreement": "200/200",
+  "tflite_size_mb": 4.53,
+  "train_seconds": 581
+}
