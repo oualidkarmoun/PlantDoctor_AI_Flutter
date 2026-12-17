@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../data/history_stats.dart';
-import '../data/leaf_catalog.dart';
-import '../models/analysis_result.dart';
 import '../models/leaf_category.dart';
 import '../services/observation_store.dart';
 import '../services/shell_controller.dart';
@@ -12,7 +10,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/pd_ui.dart';
 
 /// Statistiques (maquette Figma « 17 · Statistiques ») : chiffres clés,
-/// répartition par catégorie, activité des 7 derniers jours, accord du modèle.
+/// répartition par catégorie et activité des 7 derniers jours.
 class StatsScreen extends StatelessWidget {
   const StatsScreen({super.key});
 
@@ -20,14 +18,10 @@ class StatsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = context.watch<ObservationStore>();
     final obs = store.observations;
-    final s = computeStats(obs,
-        now: DateTime.now(),
-        expectedOf: (id) => findSample(id)?.simulatedCategory);
+    final s = computeStats(obs, now: DateTime.now());
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final plants = {
-      for (final o in obs) findSample(o.imageId)?.plant ?? 'photo:${o.id}'
-    }.length;
+    final thisWeek = s.last7Days.fold<int>(0, (n, d) => n + d.count);
     final maxDay =
         s.last7Days.fold<int>(1, (m, d) => d.count > m ? d.count : m);
     final title = TextStyle(
@@ -67,9 +61,9 @@ class StatsScreen extends StatelessWidget {
                   const SizedBox(width: 9),
                   Expanded(
                     child: _KeyFigure(
-                      icon: Icons.eco_outlined,
-                      value: '$plants',
-                      label: 'Plantes observées',
+                      icon: Icons.calendar_today_outlined,
+                      value: '$thisWeek',
+                      label: '7 derniers jours',
                     ),
                   ),
                 ]),
@@ -202,23 +196,10 @@ class StatsScreen extends StatelessWidget {
                                   style: const TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w600)),
-                              const SizedBox(height: 3),
-                              Text(
-                                  '${s.byMode[AnalysisMode.simulation]} simulation(s) · '
-                                  '${s.byMode[AnalysisMode.model]} analyse(s) du modèle. '
-                                  '${s.modelChecked == 0 ? 'Aucune analyse du modèle sur les images de la galerie pour l’instant.' : 'Modèle IA : ${s.modelAgreements}/${s.modelChecked} résultats identiques aux données locales.'}',
-                                  style: const TextStyle(
-                                      fontSize: 12.5, height: 1.4)),
                             ],
                           ),
                         ),
                       ]),
-                ),
-                const SizedBox(height: 11),
-                Text(
-                  'Statistiques de vos observations, pas un bilan sanitaire.',
-                  textAlign: TextAlign.center,
-                  style: muted,
                 ),
               ],
             ),

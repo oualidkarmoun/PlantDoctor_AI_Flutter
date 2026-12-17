@@ -80,7 +80,7 @@ class AppShell extends StatelessWidget {
   }
 }
 
-/// Bouton rond central : photo (appareil photo ou téléphone) -> modèle IA.
+/// Bouton rond central : prendre une photo de la feuille -> modèle IA.
 class _CameraButton extends StatelessWidget {
   const _CameraButton();
 

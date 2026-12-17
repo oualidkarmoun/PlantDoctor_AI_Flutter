@@ -3,8 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../data/history_stats.dart';
-import '../data/leaf_catalog.dart';
-import '../models/analysis_result.dart';
 import '../models/leaf_category.dart';
 import '../models/plant_observation.dart';
 import '../services/observation_store.dart';
@@ -243,9 +241,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return out;
   }
 
-  String _plantOf(PlantObservation o) =>
-      findSample(o.imageId)?.plant ??
-      (o.imagePath != null ? 'Photo personnelle' : 'Image ${o.imageId}');
+  String _plantOf(PlantObservation o) => 'Photo de feuille';
 
   Future<void> _export(List<PlantObservation> items) async {
     final csv = observationsToCsv(items);
@@ -284,7 +280,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _tile(PlantObservation o) {
-    final sample = findSample(o.imageId);
     final scheme = Theme.of(context).colorScheme;
     return Dismissible(
       key: Key('obs-${o.id}'),
@@ -302,9 +297,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             LeafImage(
-              // Si l'image n'existe plus (catalogue modifié, photo effacée),
-              // LeafImage affiche "Image introuvable".
-              assetPath: sample?.assetPath,
+              // Si la photo a été effacée, LeafImage affiche "Image introuvable".
               filePath: o.imagePath,
               width: 66,
               height: 66,
@@ -321,12 +314,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             text: _plantOf(o),
                             style: const TextStyle(
                                 fontSize: 16, fontWeight: FontWeight.w600)),
-                        if (sample != null)
-                          TextSpan(
-                              text: '  ${sample.displayName}',
-                              style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: scheme.onSurfaceVariant)),
                       ]),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -336,7 +323,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     const SizedBox(height: 4),
                     Text(
                         '${formatShortDay(o.date)} · '
-                        '${o.mode == AnalysisMode.simulation ? 'Simulation locale' : 'Modèle IA'}',
+                        'Confiance ${(o.score * 100).round()} %',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
