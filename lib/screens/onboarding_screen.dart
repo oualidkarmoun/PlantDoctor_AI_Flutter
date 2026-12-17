@@ -44,7 +44,12 @@ const guideSteps = [
     '03 / COMPARER',
     'Lancez l’analyse',
     'Le modèle IA embarqué analyse la feuille, même sans connexion.',
-    [(Icons.auto_awesome_outlined, 'Résultat et confiance en quelques secondes')],
+    [
+      (
+        Icons.auto_awesome_outlined,
+        'Résultat et confiance en quelques secondes'
+      )
+    ],
   ),
   GuideStep(
     'assets/images/cover_tomate.jpg',
