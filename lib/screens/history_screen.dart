@@ -3,15 +3,15 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../data/history_stats.dart';
-import '../data/leaf_catalog.dart';
-import '../models/analysis_result.dart';
 import '../models/leaf_category.dart';
 import '../models/plant_observation.dart';
 import '../services/observation_store.dart';
 import '../services/shell_controller.dart';
+import 'observation_detail_screen.dart';
 import '../widgets/date_format.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/leaf_image.dart';
+import '../widgets/edit_notes_dialog.dart';
 import '../widgets/pd_ui.dart';
 
 /// Écran 5 — Historique (maquettes Figma « 14 », « 15 » et « 16 ») :
@@ -51,7 +51,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Future<void> _editNotes(PlantObservation o) async {
     final result = await showDialog<String>(
       context: context,
-      builder: (_) => _EditNotesDialog(
+      builder: (_) => EditNotesDialog(
           initial: o.notes,
           subtitle: '${_plantOf(o)} · observation du ${formatLongDay(o.date)}'),
     );
@@ -243,9 +243,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return out;
   }
 
-  String _plantOf(PlantObservation o) =>
-      findSample(o.imageId)?.plant ??
-      (o.imagePath != null ? 'Photo personnelle' : 'Image ${o.imageId}');
+  String _plantOf(PlantObservation o) => 'Photo de feuille';
 
   Future<void> _export(List<PlantObservation> items) async {
     final csv = observationsToCsv(items);
@@ -284,7 +282,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _tile(PlantObservation o) {
-    final sample = findSample(o.imageId);
     final scheme = Theme.of(context).colorScheme;
     return Dismissible(
       key: Key('obs-${o.id}'),
@@ -298,17 +295,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ),
       onDismissed: (_) => _delete(o),
       child: PdCard(
-        onTap: () => _editNotes(o),
+        key: Key('open-obs-${o.id}'),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) => ObservationDetailScreen(observationId: o.id)),
+        ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            LeafImage(
-              // Si l'image n'existe plus (catalogue modifié, photo effacée),
-              // LeafImage affiche "Image introuvable".
-              assetPath: sample?.assetPath,
-              filePath: o.imagePath,
-              width: 66,
-              height: 66,
-              borderRadius: BorderRadius.circular(13),
+            Hero(
+              tag: 'obs-photo-${o.id}',
+              child: LeafImage(
+                // Si la photo a été effacée, LeafImage affiche "Image introuvable".
+                filePath: o.imagePath,
+                width: 66,
+                height: 66,
+                borderRadius: BorderRadius.circular(13),
+              ),
             ),
             const SizedBox(width: 11),
             Expanded(
@@ -321,12 +324,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             text: _plantOf(o),
                             style: const TextStyle(
                                 fontSize: 16, fontWeight: FontWeight.w600)),
-                        if (sample != null)
-                          TextSpan(
-                              text: '  ${sample.displayName}',
-                              style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: scheme.onSurfaceVariant)),
                       ]),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -336,7 +333,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     const SizedBox(height: 4),
                     Text(
                         '${formatShortDay(o.date)} · '
-                        '${o.mode == AnalysisMode.simulation ? 'Simulation locale' : 'Modèle IA'}',
+                        'Confiance ${(o.score * 100).round()} %',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -369,107 +366,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 style:
                     TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
           ],
-        ]),
-      ),
-    );
-  }
-}
-
-/// Boîte de dialogue de modification de note (possède son propre contrôleur,
-/// libéré quand la boîte disparaît vraiment, après l'animation).
-class _EditNotesDialog extends StatefulWidget {
-  final String initial;
-  final String subtitle;
-  const _EditNotesDialog({required this.initial, required this.subtitle});
-
-  @override
-  State<_EditNotesDialog> createState() => _EditNotesDialogState();
-}
-
-class _EditNotesDialogState extends State<_EditNotesDialog> {
-  static const _max = 300;
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Dialog(
-      backgroundColor: pdCardColor(context),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Padding(
-        padding: const EdgeInsets.all(19),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const PdIconBox(icon: Icons.edit_outlined, size: 40, radius: 14),
-            const SizedBox(height: 13),
-            Text('Modifier la note',
-                style: theme.textTheme.headlineSmall
-                    ?.copyWith(fontSize: 22, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 2),
-            Text(widget.subtitle,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant)),
-            const SizedBox(height: 13),
-            TextField(
-              key: const Key('edit-notes-field'),
-              controller: _controller,
-              maxLines: 4,
-              minLines: 3,
-              maxLength: _max,
-              autofocus: true,
-              style: const TextStyle(fontSize: 13.5),
-              buildCounter: (_,
-                      {required currentLength,
-                      required isFocused,
-                      maxLength}) =>
-                  Text('$currentLength / $_max caractères',
-                      style: TextStyle(
-                          fontSize: 11.5, color: scheme.onSurfaceVariant)),
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: theme.scaffoldBackgroundColor,
-                contentPadding: const EdgeInsets.all(12),
-                enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: Color(0xFFB9D1B4))),
-                focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: scheme.primary, width: 1.5)),
-              ),
+          const SizedBox(height: 8),
+          Row(children: [
+            Icon(Icons.analytics_outlined, size: 15, color: scheme.primary),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text('Voir l’analyse et le PDF',
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.primary)),
             ),
-            const SizedBox(height: 13),
-            Row(children: [
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                      backgroundColor: scheme.primaryContainer,
-                      foregroundColor: scheme.onPrimaryContainer),
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Annuler'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton(
-                  key: const Key('confirm-edit'),
-                  onPressed: () => Navigator.pop(context, _controller.text),
-                  child: const Text('Enregistrer'),
-                ),
-              ),
-            ]),
-          ],
-        ),
+            Icon(Icons.chevron_right_rounded, size: 18, color: scheme.primary),
+          ]),
+        ]),
       ),
     );
   }

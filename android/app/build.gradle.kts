@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "ma.eniad.plant_doctor_ai"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications et androidx.core 1.19 exigent le SDK 37.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

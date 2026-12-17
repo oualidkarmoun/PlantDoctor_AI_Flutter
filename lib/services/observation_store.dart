@@ -99,12 +99,21 @@ class ObservationStore extends ChangeNotifier {
       date: now,
       notes: notes.trim(),
       score: result.score,
-      mode: result.mode,
+      probabilities: Map.of(result.probabilities),
+      inferenceMs: result.inferenceTime?.inMilliseconds,
     );
     _items.add(obs);
     notifyListeners();
     await _save();
     return obs;
+  }
+
+  /// Observation par identifiant (null si elle a été supprimée).
+  PlantObservation? byId(String id) {
+    for (final o in _items) {
+      if (o.id == id) return o;
+    }
+    return null;
   }
 
   Future<void> updateNotes(String id, String notes) async {

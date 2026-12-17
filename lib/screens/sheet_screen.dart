@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../data/category_sheets.dart';
 import '../models/analysis_result.dart';
-import '../models/leaf_sample.dart';
 import '../services/observation_store.dart';
 import '../services/share_service.dart';
 import 'package:flutter/services.dart';
@@ -19,10 +18,8 @@ import '../widgets/pd_ui.dart';
 /// note personnelle, puis enregistrement dans l'historique.
 class SheetScreen extends StatefulWidget {
   final AnalysisResult result;
-  final LeafSample? sample;
   final String? photoPath;
-  const SheetScreen(
-      {super.key, required this.result, this.sample, this.photoPath});
+  const SheetScreen({super.key, required this.result, this.photoPath});
 
   @override
   State<SheetScreen> createState() => _SheetScreenState();
@@ -41,7 +38,7 @@ class _SheetScreenState extends State<SheetScreen> {
   Future<void> _save() async {
     setState(() => _saving = true);
     await context.read<ObservationStore>().add(
-          imageId: widget.sample?.id ?? 'photo',
+          imageId: 'photo',
           imagePath: widget.photoPath,
           result: widget.result,
           notes: _notes.text,
@@ -55,18 +52,12 @@ class _SheetScreenState extends State<SheetScreen> {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
-  String? get _leafName => widget.sample == null
-      ? null
-      : '${widget.sample!.displayName} · ${widget.sample!.plant}';
-
   /// Partage la photo, la catégorie et le score (WhatsApp, e-mail…).
   Future<void> _share() async {
     try {
       await ShareService.shareResult(
         result: widget.result,
         photoPath: widget.photoPath,
-        assetPath: widget.sample?.assetPath,
-        leafName: _leafName,
       );
     } catch (e) {
       if (!mounted) return;
@@ -79,24 +70,10 @@ class _SheetScreenState extends State<SheetScreen> {
   Widget build(BuildContext context) {
     final r = widget.result;
     final sheet = categorySheets[r.category]!;
-    final modelLimits = r.isSimulation
-        ? const [
-            "Résultat illustratif : la catégorie vient d'une table locale "
-                "(image → catégorie), aucun modèle d'IA n'a été exécuté.",
-            'Le score affiché est fictif.',
-          ]
-        : const [
-            'Modèle entraîné sur PlantVillage : photos de laboratoire, une feuille '
-                'sur fond uni. Les performances baissent sur des photos de terrain.',
-            "Seulement 3 catégories : une feuille d'un autre type sera quand même "
-                'classée dans l’une des trois.',
-            "Le modèle n'a pas été validé par des agronomes.",
-          ];
 
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final sample = widget.sample;
-    final observed = sample?.visualSigns ?? sheet.visibleSymptoms;
+    final observed = sheet.visibleSymptoms;
     final title = TextStyle(
         fontSize: 16, fontWeight: FontWeight.w600, color: scheme.onSurface);
     final muted = theme.textTheme.bodySmall
@@ -135,7 +112,6 @@ class _SheetScreenState extends State<SheetScreen> {
           PdCard(
             child: Row(children: [
               LeafImage(
-                  assetPath: sample?.assetPath,
                   filePath: widget.photoPath,
                   width: 70,
                   height: 70,
@@ -146,24 +122,21 @@ class _SheetScreenState extends State<SheetScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                          '${sample == null ? 'PHOTO' : 'FICHE ${sample.id.replaceAll(RegExp(r'[^0-9]'), '')}'}'
-                          ' · ${formatShortDate(DateTime.now()).toUpperCase()}',
+                          'PHOTO · ${formatShortDate(DateTime.now()).toUpperCase()}',
                           style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 0.3,
                               color: scheme.onSurfaceVariant)),
                       const SizedBox(height: 2),
-                      Text(sample?.plant ?? 'Photo personnelle',
+                      Text('Ma feuille',
                           style: theme.textTheme.headlineSmall?.copyWith(
                               fontSize: 23, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
                       Wrap(spacing: 6, runSpacing: 4, children: [
                         CategoryPill(category: r.category),
                         PdTag(
-                          text: r.isSimulation
-                              ? 'SCORE FICTIF ${(r.score * 100).round()} %'
-                              : 'CONFIANCE ${(r.score * 100).round()} %',
+                          text: 'CONFIANCE ${(r.score * 100).round()} %',
                           background: scheme.surfaceContainerHigh,
                           foreground: scheme.onSurfaceVariant,
                         ),
@@ -202,9 +175,8 @@ class _SheetScreenState extends State<SheetScreen> {
           PdCard(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Limites du résultat', style: title.copyWith(fontSize: 14)),
-              for (final l in [...modelLimits, ...sheet.limits])
-                bullet(l, color: scheme.outline),
+              Text('À savoir', style: title.copyWith(fontSize: 14)),
+              for (final l in sheet.limits) bullet(l, color: scheme.outline),
             ]),
           ),
           const SizedBox(height: 11),
@@ -245,11 +217,6 @@ class _SheetScreenState extends State<SheetScreen> {
             label: const Text('Partager le résultat'),
             onPressed: _share,
           ),
-          const SizedBox(height: 11),
-          const PdNotice(
-              key: Key('sheet-disclaimer'),
-              text: "Ce résultat n'est pas un diagnostic phytosanitaire. "
-                  'Cette fiche décrit une photo : elle ne détermine ni cause ni traitement.'),
         ],
       ),
       bottomNavigationBar: PdBottomAction(

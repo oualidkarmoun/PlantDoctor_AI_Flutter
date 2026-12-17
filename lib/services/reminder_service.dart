@@ -16,8 +16,7 @@ class ReminderService {
 
   /// Catégories qui déclenchent un rappel.
   static bool needsReminder(LeafCategory category) =>
-      category == LeafCategory.taches ||
-      category == LeafCategory.jaunissement;
+      category == LeafCategory.taches || category == LeafCategory.jaunissement;
 
   /// Identifiant stable par image : relancer l'analyse de la même feuille
   /// remplace le rappel au lieu d'en créer un deuxième.

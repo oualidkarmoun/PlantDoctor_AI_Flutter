@@ -26,19 +26,11 @@ void main() {
   });
 
   test('texte de partage : catégorie et score', () {
-    const r = AnalysisResult(
-        category: LeafCategory.taches, score: 0.87, mode: AnalysisMode.model);
+    const r = AnalysisResult(category: LeafCategory.taches, score: 0.87);
     final text = ShareService.shareText(r, leafName: 'Image 03 · Tomate');
     expect(text, contains('Taches visibles'));
     expect(text, contains('Confiance : 87 %'));
     expect(text, contains('Image 03 · Tomate'));
-
-    const sim = AnalysisResult(
-        category: LeafCategory.saine,
-        score: 0.5,
-        mode: AnalysisMode.simulation);
-    expect(ShareService.shareText(sim), contains('(simulation)'));
-    expect(ShareService.shareText(sim), contains('Score fictif : 50 %'));
   });
 
   test('widget : données de la dernière analyse', () {
@@ -48,14 +40,13 @@ void main() {
       category: LeafCategory.jaunissement,
       date: DateTime(2026, 12, 16),
       score: 0.92,
-      mode: AnalysisMode.model,
     );
     final data = HomeWidgetService.widgetData(obs);
     expect(data['widget_title'], 'Jaunissement');
     expect(data['widget_details'], 'Confiance : 92 % · 16/12/2026');
     expect(data['widget_color'], '#C79100');
-    expect(HomeWidgetService.widgetData(null)['widget_title'],
-        'Aucune analyse');
+    expect(
+        HomeWidgetService.widgetData(null)['widget_title'], 'Aucune analyse');
   });
 
   test('le widget est prévenu à chaque ajout / suppression', () async {
@@ -63,8 +54,7 @@ void main() {
     final seen = <PlantObservation?>[];
     final store = ObservationStore(onLatestChanged: seen.add);
     await store.load();
-    const r = AnalysisResult(
-        category: LeafCategory.taches, score: 0.8, mode: AnalysisMode.model);
+    const r = AnalysisResult(category: LeafCategory.taches, score: 0.8);
     final a = await store.add(
         imageId: 'leaf_03', result: r, date: DateTime(2026, 12, 1));
     final b = await store.add(

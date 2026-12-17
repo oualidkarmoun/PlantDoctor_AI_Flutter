@@ -28,14 +28,12 @@ abstract class LeafClassifier {
 }
 
 /// Construit un AnalysisResult à partir de la sortie du modèle.
-AnalysisResult resultFromModel(ClassifierOutput out, {LeafCategory? expected}) {
+AnalysisResult resultFromModel(ClassifierOutput out) {
   final best = out.best;
   return AnalysisResult(
     category: best,
     score: out.probabilities[best] ?? 0,
-    mode: AnalysisMode.model,
     probabilities: out.probabilities,
-    expectedCategory: expected,
     inferenceTime: out.inferenceTime,
   );
 }

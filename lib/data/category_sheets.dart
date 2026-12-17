@@ -24,7 +24,6 @@ const List<String> _commonTips = [
 ];
 
 const List<String> _commonLimits = [
-  "Ce résultat n'est pas un diagnostic phytosanitaire.",
   "Une même apparence peut avoir plusieurs causes (maladie, carence, stress hydrique, insectes, vieillissement).",
 ];
 

@@ -31,7 +31,7 @@ const guideSteps = [
     'assets/images/guide_choisir.jpg',
     '02 / CHOISIR',
     'Choisissez une feuille',
-    'Parcourez les exemples de la galerie ou prenez votre propre photo.',
+    'Prenez une photo de la feuille ou choisissez-la dans votre galerie.',
     [
       (
         Icons.photo_camera_outlined,
@@ -43,8 +43,13 @@ const guideSteps = [
     'assets/images/guide_comparer.jpg',
     '03 / COMPARER',
     'Lancez l’analyse',
-    'Testez une simulation locale ou comparez les indices proposés par le modèle IA.',
-    [(Icons.label_outline, 'Chaque résultat indique son mode')],
+    'Le modèle IA embarqué analyse la feuille, même sans connexion.',
+    [
+      (
+        Icons.auto_awesome_outlined,
+        'Résultat et confiance en quelques secondes'
+      )
+    ],
   ),
   GuideStep(
     'assets/images/cover_tomate.jpg',
@@ -435,8 +440,8 @@ class _DisclaimerPage extends StatelessWidget {
                     color: scheme.onPrimaryContainer)),
             const SizedBox(height: 8),
             Text(
-                'Cet outil vous aide à observer des feuilles. '
-                'Il ne fournit pas de diagnostic phytosanitaire.',
+                'PlantDoctor AI analyse vos feuilles avec un modèle IA '
+                'embarqué dans le téléphone.',
                 style: TextStyle(
                     fontSize: 15,
                     height: 1.4,
@@ -447,12 +452,10 @@ class _DisclaimerPage extends StatelessWidget {
         const SizedBox(height: 7),
         point('Des indices visuels',
             'Les résultats décrivent ce qui est visible sur la photo, pas la cause d’un symptôme.'),
-        point('Des résultats illustratifs',
-            'La simulation montre un exemple. Le modèle IA peut se tromper.'),
-        point(
-            'Une démarche pédagogique',
-            'L’application ne donne aucun traitement. Pour une décision agricole, '
-                'demandez l’avis d’une personne qualifiée.'),
+        point('Un modèle IA embarqué',
+            'L’analyse se fait directement sur le téléphone, sans connexion.'),
+        point('Un carnet de suivi',
+            'Enregistrez vos fiches, ajoutez des notes et suivez l’évolution.'),
       ],
     );
   }
