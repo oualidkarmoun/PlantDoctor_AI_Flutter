@@ -10,11 +10,19 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  errors:
+    # On garde package:flutter/material.dart pour rester compatible avec
+    # les versions de Flutter < 3.47 (utilisées en TP). Sur Flutter >= 3.47
+    # ce import est seulement "deprecated" (info), il fonctionne.
+    deprecated_member_use: ignore
   exclude:
     - build/**
     - android/**
     - ios/**
     - web/**
+    - windows/**
+    - macos/**
+    - linux/**
 
 linter:
   # The lint rules applied to this project can be customized in the

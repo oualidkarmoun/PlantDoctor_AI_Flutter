@@ -1,58 +1,36 @@
 <!DOCTYPE html>
-<html>
+<html lang="fr">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
   <base href="$FLUTTER_BASE_HREF">
-
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Mini-projet 09 PlantDoctor AI">
-
-  <!--
-    Uncomment the tag below to lay the app out underneath the parts of the
-    screen that the device obstructs, such as a display cutout, the rounded
-    corners of the screen, or a home indicator.
-
-    Without it, the browser keeps the app clear of them, and `SafeArea` and
-    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
-    screen, and it is up to the app to keep its own content out of the way,
-    which is what `SafeArea` is for.
-  -->
-  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
-
-  <!-- iOS meta tags & icons -->
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="plantdoctor_ai">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
-
-  <!-- Favicon -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PlantDoctor AI</title>
+  <meta name="claude:search" content="Version web de test de l'application Flutter PlantDoctor AI. On choisit une image de feuille dans une galerie, on lance une analyse simulée, on lit une fiche d'observation et on enregistre l'observation dans un historique filtrable. Interface mobile Material verte, prototype d'application d'observation de plantes.">
   <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>plantdoctor_ai</title>
-  <link rel="manifest" href="manifest.json">
+  <style>
+    html,body{margin:0;height:100%;background:#1E5631}
+    #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;font-family:Poppins,system-ui,sans-serif;color:#fff;text-align:center}
+    #loading .ring{position:absolute;left:50%;top:50%;border:1px solid rgba(111,157,119,.42);border-radius:50%;transform:translate(-50%,-50%)}
+    #loading img{width:108px;height:108px;border-radius:30px;box-shadow:0 10px 30px rgba(0,0,0,.25);position:relative;animation:p 1.6s ease-in-out infinite}
+    #loading h1{margin:20px 0 4px;font-size:29px;font-weight:700;letter-spacing:.5px;position:relative}
+    #loading p{margin:0;font-size:14px;font-weight:500;color:#E0EEDB;position:relative}
+    #loading .pill{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);background:#2B6340;border-radius:18px;padding:7px 14px;font-size:10.5px;font-weight:600;letter-spacing:2px;color:#E1F2DA}
+    @keyframes p{50%{transform:scale(1.04)}}
+    @media (prefers-reduced-motion:reduce){#loading img{animation:none}}
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <div id="loading" role="status" aria-label="Chargement de PlantDoctor AI">
+    <span class="ring" style="width:346px;height:346px"></span>
+    <span class="ring" style="width:283px;height:283px"></span>
+    <span class="ring" style="width:224px;height:224px"></span>
+    <span class="ring" style="width:165px;height:165px"></span>
+    <img src="icons/Icon-512.png" alt="">
+    <h1>PLANTDOCTOR AI</h1>
+    <p>Un autre regard sur les feuilles</p>
+    <span class="pill">CARNET BOTANIQUE</span>
+  </div>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
