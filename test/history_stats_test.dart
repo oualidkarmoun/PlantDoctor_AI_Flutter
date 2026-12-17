@@ -41,7 +41,7 @@ void main() {
         [obs('leaf_01', LeafCategory.saine, 0, notes: 'dit "ok"\nfin')]);
     final lines = csv.trim().split('\n');
     expect(lines.first, 'date;image;categorie;score;notes');
-    expect(lines[1],
-        '2026-12-07 12:00;leaf_01;Feuille saine;90;"dit ""ok"" fin"');
+    expect(
+        lines[1], '2026-12-07 12:00;leaf_01;Feuille saine;90;"dit ""ok"" fin"');
   });
 }

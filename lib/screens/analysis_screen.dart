@@ -5,22 +5,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../data/category_sheets.dart';
 import '../models/analysis_result.dart';
 import '../models/leaf_category.dart';
 import '../services/leaf_classifier.dart';
 import '../services/reminder_service.dart';
 import '../services/vibration_service.dart';
-import '../theme/app_theme.dart';
+import '../widgets/analysis_widgets.dart';
 import '../widgets/leaf_image.dart';
 import '../widgets/pd_ui.dart';
 import 'sheet_screen.dart';
 
-/// Écran 3 — Analyse (maquettes Figma « 10 · Analyse en cours » et
-/// « 12 · Résultat — modèle IA »).
+/// Écran 3 — Analyse : préparation, « Analyse en cours… » puis résultat
+/// du modèle IA embarqué.
 class AnalysisScreen extends StatefulWidget {
   final String? photoPath;
-  const AnalysisScreen({super.key, this.photoPath});
+
+  /// Durée minimale de l'écran « Analyse en cours » : le modèle répond en
+  /// quelques millisecondes, on laisse le temps de voir les étapes.
+  final Duration minLoadingTime;
+
+  const AnalysisScreen({
+    super.key,
+    this.photoPath,
+    this.minLoadingTime = const Duration(milliseconds: 2400),
+  });
 
   @override
   State<AnalysisScreen> createState() => _AnalysisScreenState();
@@ -45,10 +53,13 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       _result = null;
       _error = null;
     });
+    final watch = Stopwatch()..start();
     try {
       await classifier.load();
       final out = await classifier.classify(await _imageBytes());
       final result = resultFromModel(out);
+      final rest = widget.minLoadingTime - watch.elapsed;
+      if (rest > Duration.zero) await Future.delayed(rest);
       if (!mounted) return;
       setState(() => _result = result);
       // Courte vibration à l'affichage du résultat.
@@ -89,36 +100,23 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       return Scaffold(
         appBar: const PdTopBar(title: 'Analyse en cours', back: true),
         body: _LoadingView(
-            key: const Key('loading'), photoPath: widget.photoPath),
+          key: const Key('loading'),
+          photoPath: widget.photoPath,
+          duration: widget.minLoadingTime,
+        ),
       );
     }
 
     return Scaffold(
-      appBar: const PdTopBar(title: 'Observation', back: true),
+      appBar: PdTopBar(
+          title: result == null ? 'Nouvelle analyse' : 'Résultat', back: true),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         children: [
-          _PhotoHeader(photoPath: widget.photoPath),
-          const SizedBox(height: 11),
+          _PhotoHeader(photoPath: widget.photoPath, done: result != null),
+          const SizedBox(height: 12),
           if (result == null) ...[
-            PdCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(_originLabel, style: _overline(context)),
-                  const SizedBox(height: 6),
-                  Text('Prêt pour l’analyse',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontSize: 22, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 4),
-                  Text(
-                      'Lancez l’analyse de la feuille avec le modèle IA.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color:
-                              Theme.of(context).colorScheme.onSurfaceVariant)),
-                ],
-              ),
-            ),
+            const _ReadyCard(),
             if (_error != null) ...[
               const SizedBox(height: 11),
               PdCard(
@@ -126,7 +124,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                 color: Theme.of(context).colorScheme.errorContainer,
                 shadow: false,
                 child: Row(children: [
-                  Icon(Icons.info_outline,
+                  Icon(Icons.error_outline,
                       color: Theme.of(context).colorScheme.onErrorContainer),
                   const SizedBox(width: 10),
                   Expanded(
@@ -151,7 +149,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
             ? FilledButton.icon(
                 key: const Key('run-analysis'),
                 onPressed: _run,
-                icon: const Icon(Icons.play_arrow_rounded),
+                icon: const Icon(Icons.auto_awesome_rounded, size: 20),
                 label: const Text("Lancer l'analyse"),
               )
             : FilledButton.icon(
@@ -170,63 +168,162 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
   }
 }
 
-const _originLabel = 'PHOTO DE LA FEUILLE';
-
-TextStyle _overline(BuildContext context) => TextStyle(
-    fontSize: 11,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0.4,
-    color: Theme.of(context).colorScheme.onSurfaceVariant);
-
-/// Photo analysée (230 px, coins 22) avec l'étiquette « Modèle IA ».
+/// Photo analysée (260 px, coins 24) avec l'étiquette « Modèle IA ».
 class _PhotoHeader extends StatelessWidget {
   final String? photoPath;
-  const _PhotoHeader({this.photoPath});
+  final bool done;
+  const _PhotoHeader({this.photoPath, this.done = false});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
-      height: 230,
+      height: 260,
       child: Stack(fit: StackFit.expand, children: [
         Hero(
           tag: 'leaf-$photoPath',
           child: LeafImage(
-              filePath: photoPath,
-              borderRadius: BorderRadius.circular(22)),
+              filePath: photoPath, borderRadius: BorderRadius.circular(24)),
         ),
         Positioned(
           left: 12,
           top: 12,
           child: PdTag(
             text: 'MODÈLE IA',
+            icon: Icons.memory_rounded,
             background: scheme.primaryContainer,
             foreground: scheme.onPrimaryContainer,
           ),
         ),
+        if (done)
+          Positioned(
+            right: 12,
+            top: 12,
+            child: PdTag(
+              text: 'ANALYSÉE',
+              icon: Icons.check_circle_rounded,
+              background: scheme.primary,
+              foreground: scheme.onPrimary,
+            ),
+          ),
       ]),
     );
   }
 }
 
-/// « Analyse en cours… » : photo avec ligne de balayage, progression.
+/// Carte avant l'analyse : ce que le modèle va faire.
+class _ReadyCard extends StatelessWidget {
+  const _ReadyCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    Widget step(IconData icon, String text) => Padding(
+          padding: const EdgeInsets.only(top: 9),
+          child: Row(children: [
+            PdIconBox(icon: icon, size: 30, radius: 10),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text(text,
+                    style: TextStyle(
+                        fontSize: 12.5, color: scheme.onSurfaceVariant))),
+          ]),
+        );
+    return PdCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('PHOTO DE LA FEUILLE',
+              style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.6,
+                  color: scheme.onSurfaceVariant)),
+          const SizedBox(height: 6),
+          Text('Prête pour l’analyse',
+              style: theme.textTheme.titleLarge
+                  ?.copyWith(fontSize: 22, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 2),
+          Text('Le modèle IA va examiner la feuille en trois étapes :',
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant)),
+          step(
+              Icons.crop_rounded, 'Préparation et mise à l’échelle de l’image'),
+          step(Icons.palette_outlined,
+              'Lecture des couleurs, des formes et des contrastes'),
+          step(Icons.insights_rounded,
+              'Calcul de la probabilité de chaque catégorie'),
+          const SizedBox(height: 12),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final c in LeafCategory.values) CategoryPill(category: c),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            Icon(Icons.wifi_off_rounded,
+                size: 15, color: scheme.onSurfaceVariant),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text('Analyse faite sur le téléphone, sans Internet.',
+                  style: TextStyle(
+                      fontSize: 11.5, color: scheme.onSurfaceVariant)),
+            ),
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
+/// Étapes affichées pendant l'analyse.
+const _steps = [
+  (
+    Icons.crop_rounded,
+    'Préparation de l’image',
+    'Recadrage et mise à l’échelle'
+  ),
+  (
+    Icons.palette_outlined,
+    'Lecture des indices visuels',
+    'Couleurs, formes et contrastes'
+  ),
+  (
+    Icons.insights_rounded,
+    'Calcul des probabilités',
+    'Comparaison des trois catégories'
+  ),
+];
+
+/// « Analyse en cours… » : photo balayée, pourcentage, étapes.
 class _LoadingView extends StatefulWidget {
   final String? photoPath;
-  const _LoadingView({super.key, this.photoPath});
+  final Duration duration;
+  const _LoadingView(
+      {super.key, this.photoPath, this.duration = const Duration(seconds: 2)});
 
   @override
   State<_LoadingView> createState() => _LoadingViewState();
 }
 
 class _LoadingViewState extends State<_LoadingView>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1400))
+    with TickerProviderStateMixin {
+  late final AnimationController _scan = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1500))
     ..repeat(reverse: true);
+
+  /// Avancement affiché : 0 → 96 % sur la durée minimale (100 % au résultat).
+  late final AnimationController _progress = AnimationController(
+      vsync: this,
+      duration: widget.duration > Duration.zero
+          ? widget.duration
+          : const Duration(milliseconds: 1))
+    ..animateTo(0.96, curve: Curves.easeInOutCubic);
 
   @override
   void dispose() {
-    _c.dispose();
+    _scan.dispose();
+    _progress.dispose();
     super.dispose();
   }
 
@@ -234,76 +331,261 @@ class _LoadingViewState extends State<_LoadingView>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-      child: Column(children: [
-        SizedBox(
-          width: 242,
-          height: 242,
-          child: Stack(children: [
-            Positioned.fill(
-              child: LeafImage(
-                  filePath: widget.photoPath,
-                  borderRadius: BorderRadius.circular(40)),
-            ),
-            AnimatedBuilder(
-              animation: _c,
-              builder: (_, __) => Positioned(
-                left: 17,
-                right: 17,
-                top: 20 + 200 * _c.value,
-                child: Container(
-                  height: 2,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD7F6A3),
-                    borderRadius: BorderRadius.circular(2),
-                    boxShadow: const [
-                      BoxShadow(color: Color(0xAAD7F6A3), blurRadius: 12)
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      children: [
+        // Photo avec cadre de visée et ligne de balayage
+        AspectRatio(
+          aspectRatio: 1.15,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: Stack(fit: StackFit.expand, children: [
+              LeafImage(
+                  filePath: widget.photoPath, borderRadius: BorderRadius.zero),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0x33000000),
+                      Color(0x00000000),
+                      Color(0x66000000)
                     ],
                   ),
                 ),
               ),
-            ),
-          ]),
-        ),
-        const SizedBox(height: 18),
-        PdTag(
-            text: 'VISION PAR ORDINATEUR',
-            background: scheme.primaryContainer,
-            foreground: scheme.onPrimaryContainer),
-        const SizedBox(height: 18),
-        Text('Analyse en cours…',
-            style: theme.textTheme.headlineSmall
-                ?.copyWith(fontSize: 26, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 10),
-        Text(
-            'Nous relevons les formes, les couleurs\net les contrastes de la feuille.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(fontSize: 13, color: scheme.onSurfaceVariant)),
-        const SizedBox(height: 18),
-        SizedBox(
-          width: 246,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-                minHeight: 7,
-                color: AppColors.leaf,
-                backgroundColor: scheme.outlineVariant),
+              const Padding(
+                padding: EdgeInsets.all(18),
+                child: CustomPaint(painter: _CornersPainter()),
+              ),
+              AnimatedBuilder(
+                animation: _scan,
+                builder: (_, __) => Align(
+                  alignment: Alignment(0, -0.85 + 1.7 * _scan.value),
+                  child: Container(
+                    height: 46,
+                    margin: const EdgeInsets.symmetric(horizontal: 24),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0x00D7F6A3),
+                          Color(0x55D7F6A3),
+                          Color(0xFFD7F6A3),
+                          Color(0x00D7F6A3),
+                        ],
+                        stops: [0, 0.7, 0.75, 1],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 14,
+                bottom: 14,
+                child: PdTag(
+                  text: 'VISION PAR ORDINATEUR',
+                  icon: Icons.center_focus_strong_rounded,
+                  background: const Color(0xCC0F1A12),
+                  foreground: const Color(0xFFD7F6A3),
+                ),
+              ),
+            ]),
           ),
         ),
-        const SizedBox(height: 18),
-        Text('Repérage des indices visuels',
-            style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w500,
-                color: scheme.primary)),
-      ]),
+        const SizedBox(height: 16),
+        PdCard(
+          padding: const EdgeInsets.all(16),
+          child: AnimatedBuilder(
+            animation: _progress,
+            builder: (context, _) {
+              final p = _progress.value;
+              final current =
+                  (p * _steps.length).floor().clamp(0, _steps.length - 1);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Analyse en cours…',
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontSize: 22, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 2),
+                          Text('Étape ${current + 1} sur ${_steps.length}',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: scheme.onSurfaceVariant)),
+                        ],
+                      ),
+                    ),
+                    Text('${(p * 100).round()} %',
+                        style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.primary)),
+                  ]),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                        value: p,
+                        minHeight: 8,
+                        color: scheme.primary,
+                        backgroundColor: scheme.surfaceContainerHighest),
+                  ),
+                  const SizedBox(height: 14),
+                  for (var i = 0; i < _steps.length; i++)
+                    _StepRow(
+                      icon: _steps[i].$1,
+                      title: _steps[i].$2,
+                      subtitle: _steps[i].$3,
+                      state: i < current
+                          ? _StepState.done
+                          : i == current
+                              ? _StepState.active
+                              : _StepState.pending,
+                      last: i == _steps.length - 1,
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
+        const PdNotice(
+          icon: Icons.lock_outline_rounded,
+          text:
+              'La photo reste sur votre téléphone : l’analyse se fait hors ligne.',
+        ),
+      ],
     );
   }
 }
 
-/// Résultat : résumé et confiance du modèle.
+enum _StepState { done, active, pending }
+
+class _StepRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final _StepState state;
+  final bool last;
+  const _StepRow(
+      {required this.icon,
+      required this.title,
+      required this.subtitle,
+      required this.state,
+      this.last = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final active = state == _StepState.active;
+    final done = state == _StepState.done;
+    final Widget badge = done
+        ? Container(
+            width: 30,
+            height: 30,
+            decoration:
+                BoxDecoration(color: scheme.primary, shape: BoxShape.circle),
+            child: Icon(Icons.check_rounded, size: 18, color: scheme.onPrimary),
+          )
+        : active
+            ? SizedBox(
+                width: 30,
+                height: 30,
+                child: Stack(alignment: Alignment.center, children: [
+                  CircularProgressIndicator(
+                      strokeWidth: 2.5, color: scheme.primary),
+                  Icon(icon, size: 15, color: scheme.primary),
+                ]),
+              )
+            : Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest,
+                    shape: BoxShape.circle),
+                child: Icon(icon, size: 15, color: scheme.onSurfaceVariant),
+              );
+    return Padding(
+      padding: EdgeInsets.only(bottom: last ? 0 : 10),
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 250),
+        opacity: state == _StepState.pending ? 0.55 : 1,
+        child: Row(children: [
+          badge,
+          const SizedBox(width: 12),
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title,
+                  style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                      color: scheme.onSurface)),
+              Text(subtitle,
+                  style: TextStyle(
+                      fontSize: 11.5, color: scheme.onSurfaceVariant)),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Coins du cadre de visée.
+class _CornersPainter extends CustomPainter {
+  const _CornersPainter();
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    const l = 26.0;
+    final p = Paint()
+      ..color = const Color(0xFFD7F6A3)
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    final w = s.width, h = s.height;
+    canvas
+      ..drawPath(
+          Path()
+            ..moveTo(0, l)
+            ..lineTo(0, 0)
+            ..lineTo(l, 0),
+          p)
+      ..drawPath(
+          Path()
+            ..moveTo(w - l, 0)
+            ..lineTo(w, 0)
+            ..lineTo(w, l),
+          p)
+      ..drawPath(
+          Path()
+            ..moveTo(0, h - l)
+            ..lineTo(0, h)
+            ..lineTo(l, h),
+          p)
+      ..drawPath(
+          Path()
+            ..moveTo(w - l, h)
+            ..lineTo(w, h)
+            ..lineTo(w, h - l),
+          p);
+  }
+
+  @override
+  bool shouldRepaint(_CornersPainter old) => false;
+}
+
+/// Résultat : en-tête, confiance du modèle, relance.
 class _ResultView extends StatelessWidget {
   final AnalysisResult result;
   final VoidCallback onRerun;
@@ -311,66 +593,12 @@ class _ResultView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final c = result.category;
-    final dark = theme.brightness == Brightness.dark;
-    final probs = [...LeafCategory.values]..sort((a, b) =>
-        (result.probabilities[b] ?? 0).compareTo(result.probabilities[a] ?? 0));
-    final small = TextStyle(fontSize: 12.5, color: scheme.onPrimaryContainer);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PdCard(
-          key: const Key('result-card'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(_originLabel, style: _overline(context)),
-                    CategoryPill(category: c),
-                  ]),
-              const SizedBox(height: 8),
-              Text(c.label,
-                  style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 26,
-                      fontWeight: FontWeight.w700,
-                      color: dark
-                          ? Color.lerp(c.color, Colors.white, 0.35)
-                          : c.strong)),
-              const SizedBox(height: 4),
-              Text(categorySheets[c]!.summary,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant)),
-            ],
-          ),
-        ),
+        ResultHeaderCard(key: const Key('result-card'), result: result),
         const SizedBox(height: 11),
-        PdTintCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Confiance du modèle', style: small),
-              const SizedBox(height: 8),
-              for (final p in probs) ...[
-                PdScoreRow(label: p.label, value: result.probabilities[p] ?? 0),
-                const SizedBox(height: 10),
-              ],
-            ],
-          ),
-        ),
-        if (result.isLowConfidence) ...[
-          const SizedBox(height: 11),
-          const PdNotice(
-              icon: Icons.warning_amber_rounded,
-              text: 'Confiance faible : le résultat est peu fiable.'),
-        ],
+        ProbabilityCard(result: result),
         const SizedBox(height: 4),
         Align(
           child: TextButton.icon(

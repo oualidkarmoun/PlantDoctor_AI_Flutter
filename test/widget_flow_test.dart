@@ -14,8 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'helpers.dart';
 
 Future<ObservationStore> pumpApp(WidgetTester tester,
-    {FakeClassifier? classifier,
-    bool onboardingDone = true}) async {
+    {FakeClassifier? classifier, bool onboardingDone = true}) async {
   // Taille d'un téléphone (360 x 800 dp)
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
@@ -68,10 +67,10 @@ void main() {
       return f.path;
     }))!;
 
-    tester
-        .state<NavigatorState>(find.byType(Navigator).first)
-        .push(MaterialPageRoute(
-            builder: (_) => AnalysisScreen(photoPath: photo)));
+    tester.state<NavigatorState>(find.byType(Navigator).first).push(
+        MaterialPageRoute(
+            builder: (_) => AnalysisScreen(
+                photoPath: photo, minLoadingTime: Duration.zero)));
     await tester.pumpAndSettle();
     expect(find.text('MODÈLE IA'), findsOneWidget);
 
@@ -125,10 +124,8 @@ void main() {
       (tester) async {
     final store = await pumpApp(tester);
     final results = {
-      'leaf_01': const AnalysisResult(
-          category: _saine, score: 0.8),
-      'leaf_03': const AnalysisResult(
-          category: _taches, score: 0.8),
+      'leaf_01': const AnalysisResult(category: _saine, score: 0.8),
+      'leaf_03': const AnalysisResult(category: _taches, score: 0.8),
     };
     for (final e in results.entries) {
       await tester.runAsync(
@@ -149,7 +146,8 @@ void main() {
     expect(find.textContaining('leaf_01'), findsNothing);
 
     // modifier la note
-    await tester.tap(find.textContaining('leaf_03'));
+    final id3 = store.observations.firstWhere((o) => o.imageId == 'leaf_03').id;
+    await tester.tap(find.byKey(Key('edit-$id3')));
     await tester.pumpAndSettle();
     await tester.enterText(
         find.byKey(const Key('edit-notes-field')), 'note modifiée');
@@ -202,8 +200,7 @@ void main() {
     final store = await pumpApp(tester);
     await tester.runAsync(() => store.add(
         imageId: 'leaf_03',
-        result: const AnalysisResult(
-            category: _taches, score: 0.8)));
+        result: const AnalysisResult(category: _taches, score: 0.8)));
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const Key('toggle-theme')));
       await Future.delayed(const Duration(milliseconds: 50));
@@ -230,8 +227,7 @@ void main() {
     await tester.runAsync(() => store.add(
         imageId: 'leaf_01',
         notes: 'serre 2',
-        result: const AnalysisResult(
-            category: _saine, score: 0.8)));
+        result: const AnalysisResult(category: _saine, score: 0.8)));
     await tester.ensureVisible(find.byKey(const Key('open-history')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('open-history')));
@@ -271,6 +267,39 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('start-observation')), findsOneWidget);
+  });
+  testWidgets('historique : toucher une observation ouvre son analyse',
+      (tester) async {
+    final store = await pumpApp(tester);
+    await tester.runAsync(() => store.add(
+        imageId: 'photo',
+        notes: 'plant n°4',
+        result: const AnalysisResult(
+            category: _taches,
+            score: 0.82,
+            probabilities: {
+              LeafCategory.saine: 0.1,
+              LeafCategory.taches: 0.82,
+              LeafCategory.jaunissement: 0.08,
+            },
+            inferenceTime: Duration(milliseconds: 37))));
+    await tester.ensureVisible(find.byKey(const Key('open-history')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-history')));
+    await tester.pumpAndSettle();
+
+    final id = store.observations.single.id;
+    await tester.tap(find.byKey(Key('open-obs-$id')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('observation-detail')), findsOneWidget);
+    expect(find.text('Confiance du modèle'), findsOneWidget);
+    expect(find.text('82 %'), findsWidgets);
+    expect(find.text('37 ms'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('detail-notes')), 300,
+        scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    expect(find.text('plant n°4'), findsOneWidget);
+    expect(find.byKey(const Key('download-pdf')), findsOneWidget);
   });
 }
 
