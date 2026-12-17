@@ -103,6 +103,10 @@ void main() {
             RegExp('fongicide|pesticide', caseSensitive: false)),
         findsNothing);
 
+    // Bouton de partage (photo + catégorie + score) sur la fiche.
+    expect(find.byKey(const Key('share-sheet')), findsOneWidget);
+    expect(find.byTooltip('Partager'), findsOneWidget);
+
     await tester.enterText(
         find.byKey(const Key('notes-field')), 'feuille du bas');
     await tester.ensureVisible(find.byKey(const Key('save-observation')));
