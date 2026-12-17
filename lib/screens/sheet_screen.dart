@@ -5,6 +5,7 @@ import '../data/category_sheets.dart';
 import '../models/analysis_result.dart';
 import '../models/leaf_sample.dart';
 import '../services/observation_store.dart';
+import '../services/share_service.dart';
 import 'package:flutter/services.dart';
 
 import '../models/leaf_category.dart';
@@ -54,6 +55,26 @@ class _SheetScreenState extends State<SheetScreen> {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
+  String? get _leafName => widget.sample == null
+      ? null
+      : '${widget.sample!.displayName} · ${widget.sample!.plant}';
+
+  /// Partage la photo, la catégorie et le score (WhatsApp, e-mail…).
+  Future<void> _share() async {
+    try {
+      await ShareService.shareResult(
+        result: widget.result,
+        photoPath: widget.photoPath,
+        assetPath: widget.sample?.assetPath,
+        leafName: _leafName,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Partage impossible : $e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = widget.result;
@@ -96,7 +117,17 @@ class _SheetScreenState extends State<SheetScreen> {
         );
 
     return Scaffold(
-      appBar: const PdTopBar(title: "Fiche d'observation", back: true),
+      appBar: PdTopBar(
+        title: "Fiche d'observation",
+        back: true,
+        actions: [
+          PdRoundButton(
+            icon: Icons.share_outlined,
+            tooltip: 'Partager',
+            onPressed: _share,
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         children: [
@@ -206,6 +237,13 @@ class _SheetScreenState extends State<SheetScreen> {
                 ),
               ),
             ]),
+          ),
+          const SizedBox(height: 11),
+          OutlinedButton.icon(
+            key: const Key('share-sheet'),
+            icon: const Icon(Icons.share_outlined, size: 19),
+            label: const Text('Partager le résultat'),
+            onPressed: _share,
           ),
           const SizedBox(height: 11),
           const PdNotice(
