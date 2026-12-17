@@ -50,13 +50,18 @@ class LeafImage extends StatelessWidget {
         height: height,
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
         alignment: Alignment.center,
-        child: const Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.broken_image_outlined),
-            SizedBox(height: 4),
-            Text('Image introuvable', style: TextStyle(fontSize: 12)),
-          ],
+        padding: const EdgeInsets.all(4),
+        // FittedBox : reste lisible même dans une petite vignette.
+        child: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.broken_image_outlined),
+              SizedBox(height: 4),
+              Text('Image introuvable', style: TextStyle(fontSize: 12)),
+            ],
+          ),
         ),
       );
 }
