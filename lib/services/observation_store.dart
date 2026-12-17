@@ -15,6 +15,12 @@ enum DateFilter { all, today, last7Days, day }
 class ObservationStore extends ChangeNotifier {
   static const storageKey = 'plantdoctor.observations.v1';
 
+  /// Appelé après chaque ajout / suppression avec la dernière observation
+  /// (widget d'écran d'accueil). Null dans les tests.
+  final void Function(PlantObservation? latest)? onLatestChanged;
+
+  ObservationStore({this.onLatestChanged});
+
   final List<PlantObservation> _items = [];
   bool _loaded = false;
   int _skippedOnLoad = 0;
@@ -57,12 +63,18 @@ class ObservationStore extends ChangeNotifier {
     }
     _loaded = true;
     notifyListeners();
+    final list = observations;
+    onLatestChanged?.call(list.isEmpty ? null : list.first);
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool latestChanged = true}) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
         storageKey, jsonEncode(_items.map((o) => o.toJson()).toList()));
+    if (latestChanged) {
+      final list = observations;
+      onLatestChanged?.call(list.isEmpty ? null : list.first);
+    }
   }
 
   Future<PlantObservation> add({
@@ -100,7 +112,7 @@ class ObservationStore extends ChangeNotifier {
     if (i < 0) return;
     _items[i] = _items[i].copyWith(notes: notes.trim());
     notifyListeners();
-    await _save();
+    await _save(latestChanged: false);
   }
 
   Future<void> remove(String id) async {

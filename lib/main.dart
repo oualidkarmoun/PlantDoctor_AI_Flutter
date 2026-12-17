@@ -9,6 +9,7 @@ import 'screens/splash_screen.dart';
 import 'services/analysis_settings.dart';
 import 'services/app_preferences.dart';
 import 'services/classifier_factory.dart';
+import 'services/home_widget_service.dart';
 import 'services/leaf_classifier.dart';
 import 'services/observation_store.dart';
 import 'services/shell_controller.dart';
@@ -20,7 +21,9 @@ Future<void> main() async {
   if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
   final prefs = await AppPreferences.load();
   runApp(PlantDoctorApp(
-    store: ObservationStore()..load(),
+    // Le widget d'accueil Android suit la dernière analyse de l'historique.
+    store: ObservationStore(onLatestChanged: HomeWidgetService.showLatest)
+      ..load(),
     classifier: createLeafClassifier(),
     preferences: prefs,
   ));
