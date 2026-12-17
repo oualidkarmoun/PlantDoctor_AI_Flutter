@@ -10,6 +10,7 @@ import 'services/app_preferences.dart';
 import 'services/classifier_factory.dart';
 import 'services/home_widget_service.dart';
 import 'services/leaf_classifier.dart';
+import 'services/leaf_detector.dart';
 import 'services/observation_store.dart';
 import 'services/shell_controller.dart';
 import 'theme/app_theme.dart';
@@ -24,6 +25,7 @@ Future<void> main() async {
     store: ObservationStore(onLatestChanged: HomeWidgetService.showLatest)
       ..load(),
     classifier: createLeafClassifier(),
+    leafDetector: createLeafDetector(),
     preferences: prefs,
   ));
 }
@@ -35,6 +37,9 @@ class PlantDoctorApp extends StatelessWidget {
   final ObservationStore store;
   final LeafClassifier classifier;
   final AppPreferences? preferences;
+
+  /// Vérifie « est-ce une plante ? » avant le modèle (ML Kit sur téléphone).
+  final LeafDetector leafDetector;
   final bool showSplash;
 
   /// Afficher le guide d'utilisation à chaque démarrage.
@@ -45,6 +50,7 @@ class PlantDoctorApp extends StatelessWidget {
     required this.store,
     required this.classifier,
     this.preferences,
+    this.leafDetector = const AcceptAllLeafDetector(),
     this.showSplash = true,
     this.showGuide = true,
   });
@@ -57,6 +63,7 @@ class PlantDoctorApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => preferences ?? AppPreferences()),
         ChangeNotifierProvider(create: (_) => ShellController()),
         Provider<LeafClassifier>.value(value: classifier),
+        Provider<LeafDetector>.value(value: leafDetector),
       ],
       child: Consumer<AppPreferences>(
         builder: (context, prefs, _) {
