@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../models/analysis_result.dart';
 import '../models/leaf_category.dart';
 import '../services/leaf_classifier.dart';
+import '../services/leaf_detector.dart';
 import '../services/reminder_service.dart';
 import '../services/vibration_service.dart';
 import '../widgets/analysis_widgets.dart';
@@ -39,6 +40,9 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
   AnalysisResult? _result;
   String? _error;
 
+  /// Photo refusée : ce n'est pas une feuille (ML Kit ou sortie « autre »).
+  _NotLeaf? _notLeaf;
+
   bool get _hasImage => widget.photoPath != null;
 
   Future<Uint8List> _imageBytes() =>
@@ -47,19 +51,56 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
   Future<void> _run() async {
     if (!_hasImage) return;
     final classifier = context.read<LeafClassifier>();
+    LeafDetector detector;
+    try {
+      detector = context.read<LeafDetector>();
+    } on ProviderNotFoundException {
+      detector = const AcceptAllLeafDetector();
+    }
+    const checkLeaf = true;
     HapticFeedback.lightImpact();
     setState(() {
       _loading = true;
       _result = null;
       _error = null;
+      _notLeaf = null;
     });
     final watch = Stopwatch()..start();
-    try {
-      await classifier.load();
-      final out = await classifier.classify(await _imageBytes());
-      final result = resultFromModel(out);
+    Future<void> waitMin() async {
       final rest = widget.minLoadingTime - watch.elapsed;
       if (rest > Duration.zero) await Future.delayed(rest);
+    }
+
+    try {
+      // Étape 1 : Google ML Kit — la photo montre-t-elle une plante ?
+      // Il renvoie aussi la photo recadrée sur la feuille, si utile.
+      String? focusPath;
+      if (checkLeaf) {
+        final check = await detector.check(widget.photoPath!);
+        if (!check.isLeaf) {
+          await waitMin();
+          if (!mounted) return;
+          HapticFeedback.heavyImpact();
+          setState(() => _notLeaf = _NotLeaf(labels: check.labels));
+          return;
+        }
+        focusPath = check.focusPath;
+      }
+
+      // Étape 2 : le modèle — saine / taches / jaunissement (+ « autre »).
+      await classifier.load();
+      final out = await classifier.classify(focusPath != null
+          ? await File(focusPath).readAsBytes()
+          : await _imageBytes());
+      await waitMin();
+      if (checkLeaf && out.isNotLeaf) {
+        if (!mounted) return;
+        HapticFeedback.heavyImpact();
+        setState(() =>
+            _notLeaf = _NotLeaf(modelProbability: out.notLeafProbability));
+        return;
+      }
+      final result = resultFromModel(out);
       if (!mounted) return;
       setState(() => _result = result);
       // Courte vibration à l'affichage du résultat.
@@ -115,7 +156,9 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
         children: [
           _PhotoHeader(photoPath: widget.photoPath, done: result != null),
           const SizedBox(height: 12),
-          if (result == null) ...[
+          if (result == null && _notLeaf != null)
+            _NotLeafCard(reason: _notLeaf!)
+          else if (result == null) ...[
             const _ReadyCard(),
             if (_error != null) ...[
               const SizedBox(height: 11),
@@ -148,9 +191,17 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
         child: result == null
             ? FilledButton.icon(
                 key: const Key('run-analysis'),
-                onPressed: _run,
-                icon: const Icon(Icons.auto_awesome_rounded, size: 20),
-                label: const Text("Lancer l'analyse"),
+                onPressed: _notLeaf != null
+                    ? () => Navigator.maybePop(context)
+                    : _run,
+                icon: Icon(
+                    _notLeaf != null
+                        ? Icons.photo_camera_outlined
+                        : Icons.auto_awesome_rounded,
+                    size: 20),
+                label: Text(_notLeaf != null
+                    ? 'Choisir une autre photo'
+                    : "Lancer l'analyse"),
               )
             : FilledButton.icon(
                 key: const Key('open-sheet'),
@@ -609,6 +660,81 @@ class _ResultView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Pourquoi la photo a été refusée.
+class _NotLeaf {
+  /// Ce que ML Kit voit dans la photo (ex. Cat 92 %).
+  final List<DetectedLabel> labels;
+
+  /// Probabilité « autre » donnée par le modèle (si c'est lui qui refuse).
+  final double? modelProbability;
+
+  const _NotLeaf({this.labels = const [], this.modelProbability});
+}
+
+/// Affiché quand la photo ne semble pas contenir de feuille.
+class _NotLeafCard extends StatelessWidget {
+  final _NotLeaf reason;
+  const _NotLeafCard({required this.reason});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final p = reason.modelProbability;
+    return PdCard(
+      key: const Key('not-leaf'),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            PdIconBox(
+                icon: Icons.image_not_supported_outlined, size: 40, radius: 12),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text('Ce n’est pas une feuille',
+                  style: theme.textTheme.titleLarge
+                      ?.copyWith(fontSize: 20, fontWeight: FontWeight.w700)),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          Text(
+              p != null
+                  ? 'Le modèle pense à ${(p * 100).round()} % que cette photo '
+                      'ne montre pas une feuille.'
+                  : 'Aucune feuille ni plante n’a été reconnue sur cette photo.',
+              style: TextStyle(fontSize: 13.5, color: scheme.onSurface)),
+          const SizedBox(height: 6),
+          Text(
+              'Prenez une seule feuille en photo, de près, bien éclairée, '
+              'sur un fond uni.',
+              style:
+                  TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
+          if (reason.labels.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text('ON VOIT PLUTÔT',
+                style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.6,
+                    color: scheme.onSurfaceVariant)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final l in reason.labels.take(3))
+                PdTag(
+                  key: const Key('not-leaf-label'),
+                  text: '${l.label} ${(l.confidence * 100).round()} %',
+                  background: scheme.surfaceContainerHighest,
+                  foreground: scheme.onSurfaceVariant,
+                ),
+            ]),
+          ],
+        ],
+      ),
     );
   }
 }
