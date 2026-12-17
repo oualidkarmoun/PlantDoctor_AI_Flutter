@@ -1,11 +1,11 @@
 {
-    "name": "plantdoctor_ai",
-    "short_name": "plantdoctor_ai",
+    "name": "PlantDoctor AI",
+    "short_name": "PlantDoctor",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "Mini-projet 09 PlantDoctor AI",
+    "background_color": "#1E5631",
+    "theme_color": "#1E5631",
+    "description": "A new Flutter project.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
