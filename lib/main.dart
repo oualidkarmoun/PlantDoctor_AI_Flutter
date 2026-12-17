@@ -1,47 +1,80 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'screens/home_screen.dart';
+import 'package:flutter/rendering.dart' show SemanticsBinding;
+import 'package:provider/provider.dart';
 
-void main() {
-  runApp(const PlantDoctorApp());
+import 'screens/app_shell.dart';
+import 'screens/onboarding_screen.dart';
+import 'screens/splash_screen.dart';
+import 'services/analysis_settings.dart';
+import 'services/app_preferences.dart';
+import 'services/classifier_factory.dart';
+import 'services/leaf_classifier.dart';
+import 'services/observation_store.dart';
+import 'services/shell_controller.dart';
+import 'theme/app_theme.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Web : active l'arbre d'accessibilité (lecteurs d'écran, tests automatisés).
+  if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
+  final prefs = await AppPreferences.load();
+  runApp(PlantDoctorApp(
+    store: ObservationStore()..load(),
+    classifier: createLeafClassifier(),
+    preferences: prefs,
+  ));
 }
 
+/// Racine de l'application.
+/// État PARTAGÉ (historique, mode d'analyse, onglet, préférences, classifieur)
+/// -> Provider. État LOCAL (sélection, chargement, filtres) -> setState.
 class PlantDoctorApp extends StatelessWidget {
-  const PlantDoctorApp({super.key});
+  final ObservationStore store;
+  final LeafClassifier classifier;
+  final AnalysisSettings? settings;
+  final AppPreferences? preferences;
+  final bool showSplash;
+
+  /// Afficher le guide d'utilisation à chaque démarrage.
+  final bool showGuide;
+
+  const PlantDoctorApp({
+    super.key,
+    required this.store,
+    required this.classifier,
+    this.settings,
+    this.preferences,
+    this.showSplash = true,
+    this.showGuide = true,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'PlantDoctor AI',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
-        useMaterial3: true,
-      ),
-      home: Builder(
-        builder: (context) {
-          return HomeScreen(
-            onAnalyze: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const TemporaryPage(
-                    title: 'Analyse',
-                    message: 'L’écran d’analyse sera ajouté ensuite.',
-                  ),
-                ),
-              );
-            },
-            onHistory: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const TemporaryPage(
-                    title: 'Historique',
-                    message: 'L’écran d’historique sera ajouté ensuite.',
-                  ),
-                ),
-              );
-            },
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: store),
+        ChangeNotifierProvider(create: (_) => settings ?? AnalysisSettings()),
+        ChangeNotifierProvider(create: (_) => preferences ?? AppPreferences()),
+        ChangeNotifierProvider(create: (_) => ShellController()),
+        Provider<LeafClassifier>.value(value: classifier),
+      ],
+      child: Consumer<AppPreferences>(
+        builder: (context, prefs, _) {
+          // Le guide s'affiche à chaque démarrage (bouton « Passer »).
+          final Widget start = showGuide || !prefs.onboardingDone
+              ? const OnboardingScreen()
+              : const AppShell();
+          return MaterialApp(
+            title: 'PlantDoctor AI',
+            debugShowCheckedModeBanner: false,
+            theme: buildAppTheme(Brightness.light),
+            darkTheme: buildAppTheme(Brightness.dark),
+            themeMode: prefs.themeMode,
+            // Web : sur un grand écran, l'app s'affiche dans un cadre de téléphone.
+            builder: (context, child) =>
+                kIsWeb ? _PhoneFrame(child: child!) : child!,
+            home: showSplash ? SplashScreen(next: start) : start,
           );
         },
       ),
@@ -49,25 +82,36 @@ class PlantDoctorApp extends StatelessWidget {
   }
 }
 
-class TemporaryPage extends StatelessWidget {
-  final String title;
-  final String message;
-
-  const TemporaryPage({
-    super.key,
-    required this.title,
-    required this.message,
-  });
+class _PhoneFrame extends StatelessWidget {
+  final Widget child;
+  const _PhoneFrame({required this.child});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(
-        child: Text(
-          message,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 18),
+    final size = MediaQuery.sizeOf(context);
+    if (size.width < 600) return child;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return ColoredBox(
+      color: dark ? const Color(0xFF0B120D) : const Color(0xFFDCE6D5),
+      child: Center(
+        child: Container(
+          width: 400,
+          height: size.height - 32 > 820 ? 820 : size.height - 32,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(36),
+            border: Border.all(color: const Color(0xFF111A13), width: 10),
+            boxShadow: const [
+              BoxShadow(
+                  blurRadius: 40, color: Colors.black38, offset: Offset(0, 16))
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(size: const Size(380, 800)),
+              child: child,
+            ),
+          ),
         ),
       ),
     );
