@@ -29,8 +29,7 @@ void main() {
     await store.add(
         imageId: 'photo',
         imagePath: '/data/user/0/app/photos/photo_1.jpg',
-        result:
-            const AnalysisResult(category: LeafCategory.saine, score: 0.9));
+        result: const AnalysisResult(category: LeafCategory.saine, score: 0.9));
 
     final reloaded = ObservationStore(); // redémarrage de l'app
     await reloaded.load();

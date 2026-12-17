@@ -176,8 +176,7 @@ class _SheetScreenState extends State<SheetScreen> {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('À savoir', style: title.copyWith(fontSize: 14)),
-              for (final l in sheet.limits)
-                bullet(l, color: scheme.outline),
+              for (final l in sheet.limits) bullet(l, color: scheme.outline),
             ]),
           ),
           const SizedBox(height: 11),

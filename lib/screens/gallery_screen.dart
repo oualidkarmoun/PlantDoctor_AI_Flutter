@@ -61,7 +61,8 @@ class GalleryScreen extends StatelessWidget {
           tip(Icons.crop_free, 'Une seule feuille, bien visible et centrée.'),
           tip(Icons.wb_sunny_outlined,
               'Lumière naturelle, sans reflet ni ombre forte.'),
-          tip(Icons.center_focus_strong_outlined, 'Photo nette, prise de près.'),
+          tip(Icons.center_focus_strong_outlined,
+              'Photo nette, prise de près.'),
         ],
       ),
       bottomNavigationBar: PdBottomAction(
