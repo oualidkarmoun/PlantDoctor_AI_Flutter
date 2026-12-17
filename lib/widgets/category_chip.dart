@@ -5,9 +5,7 @@ import '../models/leaf_category.dart';
 /// Pastille colorée de catégorie (le texte passe à la ligne si besoin).
 class CategoryChip extends StatelessWidget {
   final LeafCategory category;
-  final bool simulated;
-  const CategoryChip(
-      {super.key, required this.category, this.simulated = false});
+  const CategoryChip({super.key, required this.category});
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +20,7 @@ class CategoryChip extends StatelessWidget {
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              simulated ? '${category.label} (simulation)' : category.label,
+              category.label,
               style: const TextStyle(
                   color: Colors.white, fontWeight: FontWeight.w600),
             ),

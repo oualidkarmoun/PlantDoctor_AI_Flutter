@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:plant_doctor_ai/data/leaf_catalog.dart';
-import 'package:plant_doctor_ai/data/simulation_rules.dart';
+import 'package:plant_doctor_ai/models/analysis_result.dart';
+import 'package:plant_doctor_ai/models/leaf_category.dart';
 import 'package:plant_doctor_ai/services/photo_service.dart';
 import 'package:plant_doctor_ai/services/observation_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,7 +29,7 @@ void main() {
     await store.add(
         imageId: 'photo',
         imagePath: '/data/user/0/app/photos/photo_1.jpg',
-        result: simulateAnalysis(findSample('leaf_01')!));
+        result: const AnalysisResult(category: LeafCategory.saine, score: 0.9));
 
     final reloaded = ObservationStore(); // redémarrage de l'app
     await reloaded.load();
