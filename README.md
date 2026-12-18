@@ -31,7 +31,21 @@ galerie → analyse → fiche → historique. Deux modes d'analyse :
 
 ## 1. Installation
 
-Prérequis : Flutter **3.24 ou plus récent** (testé avec Flutter 3.50.2 / Dart 3.14), Android Studio + un émulateur Android ou un téléphone en mode développeur.
+Prérequis : **Flutter 3.47.9** (canal stable, Dart 3.13), Android Studio + un émulateur Android ou un téléphone en mode développeur.
+
+> **Toute l'équipe utilise la même version de Flutter (3.47.x).** Elle est
+> imposée dans `pubspec.yaml` : avec une autre version, `flutter pub get`
+> s'arrête avec le message *« requires Flutter SDK version >=3.47.9 <3.48.0 »*.
+> Sans cette règle, `pubspec.lock` serait regénéré différemment sur chaque PC.
+>
+> Changer de version (dans le dossier où Flutter est installé) :
+>
+> ```bash
+> flutter --version            # voir la version actuelle
+> git -C <dossier_flutter> fetch --tags
+> git -C <dossier_flutter> checkout 3.47.9
+> flutter --version            # doit afficher 3.47.9
+> ```
 
 ```bash
 cd plant_doctor_ai
