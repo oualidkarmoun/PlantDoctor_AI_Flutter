@@ -300,8 +300,8 @@ class PdfReportService {
           pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              sectionTitle('Pour mieux observer'),
-              bullets(sheet.verificationTips, _forest, color: _forestDeep),
+              sectionTitle('Recommandations'),
+              bullets(sheet.recommendations, _forest, color: _forestDeep),
             ],
           ),
           color: _leafSurface,
