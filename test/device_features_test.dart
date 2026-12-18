@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plant_doctor_ai/models/analysis_result.dart';
 import 'package:plant_doctor_ai/models/leaf_category.dart';
 import 'package:plant_doctor_ai/models/plant_observation.dart';
+import 'package:plant_doctor_ai/services/app_preferences.dart';
 import 'package:plant_doctor_ai/services/home_widget_service.dart';
 import 'package:plant_doctor_ai/services/reminder_service.dart';
 import 'package:plant_doctor_ai/services/share_service.dart';
@@ -23,6 +24,30 @@ void main() {
       expect(ReminderService.notificationId('leaf_06'), isNot(a));
       expect(a, greaterThanOrEqualTo(0));
     });
+
+    test('le texte suit la fréquence choisie dans les réglages', () {
+      expect(ReminderService.reminderBody(LeafCategory.taches, null),
+          startsWith('Il y a 3 jours'));
+      expect(ReminderService.reminderBody(LeafCategory.taches, null, days: 7),
+          startsWith('Il y a 7 jours'));
+      expect(ReminderService.reminderBody(LeafCategory.taches, null, days: 1),
+          startsWith('Hier'));
+    });
+  });
+
+  test('réglages vibrations / rappels : enregistrés et relus', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await AppPreferences.load();
+    expect(prefs.vibrationEnabled, isTrue);
+    expect(prefs.remindersEnabled, isTrue);
+    expect(prefs.reminderDays, 3);
+    await prefs.setVibrationEnabled(false);
+    await prefs.setRemindersEnabled(false);
+    await prefs.setReminderDays(7);
+    final reloaded = await AppPreferences.load(); // redémarrage de l'app
+    expect(reloaded.vibrationEnabled, isFalse);
+    expect(reloaded.remindersEnabled, isFalse);
+    expect(reloaded.reminderDays, 7);
   });
 
   test('texte de partage : catégorie et score', () {

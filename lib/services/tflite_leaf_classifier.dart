@@ -157,8 +157,8 @@ class TfliteLeafClassifier implements LeafClassifier {
     // sinon tflite_flutter lève « Output object shape mismatch ».
     final raw = Uint8List(outTensor.numBytes());
     outTensor.copyTo(raw);
-    final scores = probabilities(readOutput(
-        raw, outTensor.type, outTensor.params.scale, outTensor.params.zeroPoint));
+    final scores = probabilities(readOutput(raw, outTensor.type,
+        outTensor.params.scale, outTensor.params.zeroPoint));
     if (scores.length != _labels.length) {
       throw StateError('Le modèle a renvoyé ${scores.length} valeurs, '
           'labels.txt en attend ${_labels.length}.');
@@ -205,13 +205,29 @@ class TfliteLeafClassifier implements LeafClassifier {
     if (exact != null) return exact;
 
     bool has(List<String> words) => words.any(key.contains);
-    if (has(const ['background', 'not_leaf', 'notleaf', 'non_feuille',
-        'other', 'unknown', 'no_leaf', 'nothing'])) {
+    if (has(const [
+      'background',
+      'not_leaf',
+      'notleaf',
+      'non_feuille',
+      'other',
+      'unknown',
+      'no_leaf',
+      'nothing'
+    ])) {
       return null;
     }
     if (has(const ['healthy', 'sain', 'normal'])) return LeafCategory.saine;
-    if (has(const ['yellow', 'jaun', 'chlorosis', 'greening', 'curl',
-        'mosaic', 'virus', 'haunglongbing'])) {
+    if (has(const [
+      'yellow',
+      'jaun',
+      'chlorosis',
+      'greening',
+      'curl',
+      'mosaic',
+      'virus',
+      'haunglongbing'
+    ])) {
       return LeafCategory.jaunissement;
     }
     return LeafCategory.taches;
@@ -276,6 +292,10 @@ class TfliteLeafClassifier implements LeafClassifier {
       }
     }
 
+    // Canal (R, G, B…) de la valeur n° i, selon l'ordre NHWC / NCHW.
+    int channelOf(int i) =>
+        _channelsFirst ? i ~/ (_height * _width) : i % _channels;
+
     switch (_inputType) {
       case TensorType.uint8:
         // Modèle quantifié uint8 : pixels 0..255 directement.
@@ -284,10 +304,9 @@ class TfliteLeafClassifier implements LeafClassifier {
       case TensorType.int8:
         final out = Int8List(n);
         for (var i = 0; i < n; i++) {
-          final c = _channelsFirst ? i ~/ (_height * _width) : i % _channels;
-          final v = _normalize(values[i], c);
           final q = _inScale > 0
-              ? (v / _inScale + _inZero).round()
+              ? (_normalize(values[i], channelOf(i)) / _inScale + _inZero)
+                  .round()
               : values[i].round() - 128;
           out[i] = q.clamp(-128, 127);
         }
@@ -295,8 +314,7 @@ class TfliteLeafClassifier implements LeafClassifier {
       default:
         final out = Float32List(n);
         for (var i = 0; i < n; i++) {
-          final c = _channelsFirst ? i ~/ (_height * _width) : i % _channels;
-          out[i] = _normalize(values[i], c);
+          out[i] = _normalize(values[i], channelOf(i));
         }
         return out.buffer.asUint8List();
     }
@@ -311,7 +329,10 @@ class TfliteLeafClassifier implements LeafClassifier {
       case TensorType.uint8:
         return [for (final q in raw) deq(q)];
       case TensorType.int8:
-        return [for (final q in raw.buffer.asInt8List(raw.offsetInBytes, raw.length)) deq(q)];
+        return [
+          for (final q in raw.buffer.asInt8List(raw.offsetInBytes, raw.length))
+            deq(q)
+        ];
       case TensorType.float32:
         return raw.buffer
             .asFloat32List(raw.offsetInBytes, raw.length ~/ 4)
