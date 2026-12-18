@@ -684,7 +684,6 @@ class _NotLeafCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final p = reason.modelProbability;
     return PdCard(
       key: const Key('not-leaf'),
       padding: const EdgeInsets.all(16),
@@ -702,12 +701,7 @@ class _NotLeafCard extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 10),
-          Text(
-              p != null
-                  ? 'Le modèle pense à ${(p * 100).round()} % que cette photo '
-                      'ne montre pas une feuille.'
-                  : 'Aucune feuille ni plante n’a été reconnue sur cette photo.',
-              style: TextStyle(fontSize: 13.5, color: scheme.onSurface)),
+          Text('Aucune photo de feuille n’a été détectée.', style: TextStyle(fontSize: 13.5, color: scheme.onSurface)),
           const SizedBox(height: 6),
           Text(
               'Prenez une seule feuille en photo, de près, bien éclairée, '
@@ -724,10 +718,10 @@ class _NotLeafCard extends StatelessWidget {
                     color: scheme.onSurfaceVariant)),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final l in reason.labels.take(3))
+              for (var i = 0; i < reason.labels.length && i < 3; i++)
                 PdTag(
-                  key: const Key('not-leaf-label'),
-                  text: '${l.label} ${(l.confidence * 100).round()} %',
+                  key: ValueKey('not-leaf-label-$i'),
+                  text: '${reason.labels[i].label} ${(reason.labels[i].confidence * 100).round()} %',
                   background: scheme.surfaceContainerHighest,
                   foreground: scheme.onSurfaceVariant,
                 ),

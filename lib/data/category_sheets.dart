@@ -7,21 +7,15 @@ class CategorySheet {
   final String summary;
   final List<String> visibleSymptoms;
   final List<String> limits;
-  final List<String> verificationTips;
+  final List<String> recommendations;
 
   const CategorySheet({
     required this.summary,
     required this.visibleSymptoms,
     required this.limits,
-    required this.verificationTips,
+    required this.recommendations,
   });
 }
-
-const List<String> _commonTips = [
-  "Vérifier l'éclairage de la photo (lumière naturelle, sans reflet ni ombre).",
-  'Observer plusieurs feuilles de la même plante, pas une seule.',
-  "Demander l'avis d'une personne qualifiée (technicien agricole, agronome) avant toute décision agricole.",
-];
 
 const List<String> _commonLimits = [
   "Une même apparence peut avoir plusieurs causes (maladie, carence, stress hydrique, insectes, vieillissement).",
@@ -39,9 +33,9 @@ const Map<LeafCategory, CategorySheet> categorySheets = {
       ..._commonLimits,
       "Certains problèmes débutants ne se voient pas encore à l'œil nu.",
     ],
-    verificationTips: [
-      ..._commonTips,
-      'Regarder aussi le dessous des feuilles et les tiges.',
+    recommendations: [
+      'Poursuivez votre programme habituel d’irrigation et de fertilisation.',
+      'Maintenez une surveillance régulière de la parcelle, notamment après des épisodes humides ou chauds.',
     ],
   ),
   LeafCategory.taches: CategorySheet(
@@ -55,10 +49,10 @@ const Map<LeafCategory, CategorySheet> categorySheets = {
       ..._commonLimits,
       'Des dépôts (terre, eau, poussière) peuvent ressembler à des taches sur une photo.',
     ],
-    verificationTips: [
-      ..._commonTips,
-      'Noter si les taches touchent surtout les feuilles basses ou hautes.',
-      "Prendre une photo de près et une de loin pour suivre l'évolution.",
+    recommendations: [
+      'Origine possible : maladie fongique, bactérienne ou brûlure solaire.',
+      "Retirez les feuilles très atteintes si possible et évitez d'arroser le feuillage en fin de journée.",
+      'Faites confirmer la cause par un agronome avant de choisir un traitement.',
     ],
   ),
   LeafCategory.jaunissement: CategorySheet(
@@ -74,10 +68,10 @@ const Map<LeafCategory, CategorySheet> categorySheets = {
       "La balance des blancs de l'appareil photo peut exagérer ou masquer le jaune.",
       'Le jaunissement des vieilles feuilles est souvent naturel.',
     ],
-    verificationTips: [
-      ..._commonTips,
-      'Comparer avec les feuilles jeunes du haut de la plante.',
-      "Noter les conditions récentes (arrosage, chaleur, froid).",
+    recommendations: [
+      'Vérifiez l’humidité du sol, le drainage et la présence de ravageurs (pucerons, acariens).',
+      'Observez la zone atteinte : feuilles anciennes (souvent azote ou magnésium) ou jeunes pousses (souvent fer).',
+      'Faites valider le diagnostic par un technicien agricole avant tout apport d’engrais.',
     ],
   ),
 };

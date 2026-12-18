@@ -241,8 +241,8 @@ class CategorySheetSections extends StatelessWidget {
         const SizedBox(height: 11),
         _SectionCard(
           icon: Icons.checklist_rounded,
-          title: 'Pour mieux observer',
-          items: sheet.verificationTips,
+          title: 'Recommandations',
+          items: sheet.recommendations,
           dot: scheme.primary,
           tinted: true,
         ),

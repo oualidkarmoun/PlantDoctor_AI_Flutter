@@ -159,10 +159,10 @@ class _SheetScreenState extends State<SheetScreen> {
           PdTintCard(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Pour mieux observer',
+              Text('Recommandations',
                   style: title.copyWith(
                       fontSize: 14, color: scheme.onPrimaryContainer)),
-              for (final t in sheet.verificationTips)
+              for (final t in sheet.recommendations)
                 bullet(t,
                     color: scheme.onPrimaryContainer,
                     style: TextStyle(
