@@ -223,7 +223,12 @@ class _ProbabilityRow extends StatelessWidget {
 /// Fiche descriptive de la catégorie : indices visibles, conseils, limites.
 class CategorySheetSections extends StatelessWidget {
   final LeafCategory category;
-  const CategorySheetSections({super.key, required this.category});
+
+  /// Afficher le résumé de la catégorie en tête de « Ce que l’on observe »
+  /// (fiche d’observation : son en-tête ne le montre pas).
+  final bool showSummary;
+  const CategorySheetSections(
+      {super.key, required this.category, this.showSummary = false});
 
   @override
   Widget build(BuildContext context) {
@@ -235,6 +240,7 @@ class CategorySheetSections extends StatelessWidget {
         _SectionCard(
           icon: Icons.visibility_outlined,
           title: 'Ce que l’on observe',
+          intro: showSummary ? sheet.summary : null,
           items: sheet.visibleSymptoms,
           dot: category.color,
         ),
@@ -264,9 +270,11 @@ class _SectionCard extends StatelessWidget {
   final List<String> items;
   final Color dot;
   final bool tinted;
+  final String? intro;
   const _SectionCard(
       {required this.icon,
       required this.title,
+      this.intro,
       required this.items,
       required this.dot,
       this.tinted = false});
@@ -288,6 +296,12 @@ class _SectionCard extends StatelessWidget {
                     fontSize: 14.5, fontWeight: FontWeight.w600, color: fg)),
           ),
         ]),
+        if (intro != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(intro!,
+                style: TextStyle(fontSize: 12.5, height: 1.4, color: muted)),
+          ),
         for (final t in items)
           Padding(
             padding: const EdgeInsets.only(top: 8),
