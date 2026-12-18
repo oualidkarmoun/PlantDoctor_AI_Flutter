@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../data/category_sheets.dart';
 import '../models/analysis_result.dart';
 import '../services/observation_store.dart';
 import '../services/share_service.dart';
 import 'package:flutter/services.dart';
 
-import '../models/leaf_category.dart';
 import '../services/shell_controller.dart';
+import '../widgets/analysis_widgets.dart';
 import '../widgets/date_format.dart';
 import '../widgets/leaf_image.dart';
 import '../widgets/pd_ui.dart';
@@ -69,29 +68,13 @@ class _SheetScreenState extends State<SheetScreen> {
   @override
   Widget build(BuildContext context) {
     final r = widget.result;
-    final sheet = categorySheets[r.category]!;
 
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final observed = sheet.visibleSymptoms;
     final title = TextStyle(
         fontSize: 16, fontWeight: FontWeight.w600, color: scheme.onSurface);
     final muted = theme.textTheme.bodySmall
         ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4);
-
-    Widget bullet(String text, {Color? color, TextStyle? style}) => Padding(
-          padding: const EdgeInsets.only(top: 7),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              margin: const EdgeInsets.only(top: 6, right: 9),
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(
-                  color: color ?? r.category.color, shape: BoxShape.circle),
-            ),
-            Expanded(child: Text(text, style: style ?? muted)),
-          ]),
-        );
 
     return Scaffold(
       appBar: PdTopBar(
@@ -146,39 +129,7 @@ class _SheetScreenState extends State<SheetScreen> {
             ]),
           ),
           const SizedBox(height: 11),
-          PdCard(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Ce que l’on observe', style: title),
-              const SizedBox(height: 2),
-              Text(sheet.summary, style: muted),
-              for (final o in observed) bullet(o),
-            ]),
-          ),
-          const SizedBox(height: 11),
-          PdTintCard(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Recommandations',
-                  style: title.copyWith(
-                      fontSize: 14, color: scheme.onPrimaryContainer)),
-              for (final t in sheet.recommendations)
-                bullet(t,
-                    color: scheme.onPrimaryContainer,
-                    style: TextStyle(
-                        fontSize: 12.5,
-                        height: 1.4,
-                        color: scheme.onPrimaryContainer)),
-            ]),
-          ),
-          const SizedBox(height: 11),
-          PdCard(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('À savoir', style: title.copyWith(fontSize: 14)),
-              for (final l in sheet.limits) bullet(l, color: scheme.outline),
-            ]),
-          ),
+          CategorySheetSections(category: r.category, showSummary: true),
           const SizedBox(height: 11),
           PdCard(
             child:

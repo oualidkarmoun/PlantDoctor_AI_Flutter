@@ -87,17 +87,49 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 16),
           const PdSectionLabel('Préférences d’analyse'),
           const SizedBox(height: 8),
-          PdCard(padding: const EdgeInsets.all(15), child: Column(children: [
-            const ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.language), title: Text('Langue'), subtitle: Text('Français')),
-            SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Vibrations'), subtitle: const Text('Retour haptique après une analyse'), value: prefs.vibrationEnabled, onChanged: prefs.setVibrationEnabled),
-          ])),
+          PdCard(
+              padding: const EdgeInsets.all(15),
+              child: Column(children: [
+                const ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.language),
+                    title: Text('Langue'),
+                    subtitle: Text('Français')),
+                SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Vibrations'),
+                    subtitle: const Text('Retour haptique après une analyse'),
+                    value: prefs.vibrationEnabled,
+                    onChanged: prefs.setVibrationEnabled),
+              ])),
           const SizedBox(height: 16),
           const PdSectionLabel('Rappels'),
           const SizedBox(height: 8),
-          PdCard(padding: const EdgeInsets.all(15), child: Column(children: [
-            SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Rappels de suivi'), subtitle: const Text('Après une analyse avec taches ou jaunissement'), value: prefs.remindersEnabled, onChanged: prefs.setRemindersEnabled),
-            if (prefs.remindersEnabled) ListTile(contentPadding: EdgeInsets.zero, title: const Text('Fréquence'), trailing: DropdownButton<int>(value: prefs.reminderDays, items: const [DropdownMenuItem(value: 1, child: Text('1 jour')), DropdownMenuItem(value: 3, child: Text('3 jours')), DropdownMenuItem(value: 7, child: Text('7 jours'))], onChanged: (v) { if (v != null) prefs.setReminderDays(v); })),
-          ])),
+          PdCard(
+              padding: const EdgeInsets.all(15),
+              child: Column(children: [
+                SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Rappels de suivi'),
+                    subtitle: const Text(
+                        'Après une analyse avec taches ou jaunissement'),
+                    value: prefs.remindersEnabled,
+                    onChanged: prefs.setRemindersEnabled),
+                if (prefs.remindersEnabled)
+                  ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Fréquence'),
+                      trailing: DropdownButton<int>(
+                          value: prefs.reminderDays,
+                          items: const [
+                            DropdownMenuItem(value: 1, child: Text('1 jour')),
+                            DropdownMenuItem(value: 3, child: Text('3 jours')),
+                            DropdownMenuItem(value: 7, child: Text('7 jours'))
+                          ],
+                          onChanged: (v) {
+                            if (v != null) prefs.setReminderDays(v);
+                          })),
+              ])),
           const SizedBox(height: 16),
           linkRow(
             key: const Key('settings-guide'),

@@ -6,7 +6,8 @@ import '../models/analysis_result.dart';
 import '../models/leaf_category.dart';
 
 /// Rappel local : après un résultat « taches » ou « jaunissement »,
-/// une notification revient dans 3 jours pour revérifier la plante.
+/// une notification revient après quelques jours (3 par défaut, réglable
+/// dans les paramètres) pour revérifier la plante.
 class ReminderService {
   static const Duration delay = Duration(days: 3);
 
@@ -28,9 +29,11 @@ class ReminderService {
     return hash;
   }
 
-  static String reminderBody(LeafCategory category, String? leafName) {
+  static String reminderBody(LeafCategory category, String? leafName,
+      {int days = 3}) {
     final what = leafName ?? 'votre feuille';
-    return 'Il y a 3 jours : « ${category.label} » sur $what. '
+    final ago = days == 1 ? 'Hier' : 'Il y a $days jours';
+    return '$ago : « ${category.label} » sur $what. '
         'Reprenez une photo pour voir si la plante évolue.';
   }
 
@@ -54,6 +57,7 @@ class ReminderService {
     required AnalysisResult result,
     required String imageKey,
     String? leafName,
+    Duration after = delay,
   }) async {
     if (kIsWeb || !needsReminder(result.category)) return;
     try {
@@ -61,15 +65,15 @@ class ReminderService {
       await _plugin.zonedSchedule(
         id: notificationId(imageKey),
         title: 'Revérifier votre plante',
-        body: reminderBody(result.category, leafName),
+        body: reminderBody(result.category, leafName, days: after.inDays),
         // Instant absolu : UTC suffit, pas besoin du fuseau du téléphone.
-        scheduledDate: tz.TZDateTime.now(tz.UTC).add(delay),
+        scheduledDate: tz.TZDateTime.now(tz.UTC).add(after),
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             'rappels_plantes',
             'Rappels de vérification',
             channelDescription:
-                'Rappel 3 jours après une feuille avec taches ou jaunissement',
+                'Rappel quelques jours après une feuille avec taches ou jaunissement',
           ),
         ),
         // Pas besoin d'alarme exacte (aucune permission spéciale).

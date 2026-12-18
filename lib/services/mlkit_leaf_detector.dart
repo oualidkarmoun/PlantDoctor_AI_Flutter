@@ -46,7 +46,7 @@ class MlKitLeafDetector implements LeafDetector {
   };
 
   /// Confiance minimale de l'étiquette végétale pour accepter la photo.
-  /// 0,4 et non 0,5 : une feuille de pommier saine (PlantVillage, fond uni)
+  /// 0,3 et non 0,5 : une feuille de pommier saine (PlantVillage, fond uni)
   /// sortait à « Plant 49 % » ; les objets testés (scène, graphique) n'ont
   /// eux AUCUNE étiquette végétale au-dessus de 30 %.
   static const double plantThreshold = 0.3;
@@ -79,14 +79,11 @@ class MlKitLeafDetector implements LeafDetector {
     final (cropPath, greenRatio) =
         await Isolate.run(() => _cropToGreen(imagePath));
 
-    // Passe 1 : la photo entière.
+    // Passe 1 : la photo entière. Acceptée si ML Kit voit une plante, ou si
+    // la photo est en bonne partie de couleur de feuille (gros plan : ML Kit
+    // répond alors souvent « Pattern » ou « Texture »).
     final full = await _label(imagePath);
-    if (_hasPlant(full)) {
-      return LeafCheck(isLeaf: true, labels: full, focusPath: cropPath);
-    }
-
-    // Beaucoup de couleur de feuille : c'est une feuille (gros plan).
-    if (greenRatio >= leafColorRatio) {
+    if (_hasPlant(full) || greenRatio >= leafColorRatio) {
       return LeafCheck(isLeaf: true, labels: full, focusPath: cropPath);
     }
 

@@ -7,6 +7,7 @@ import 'package:plant_doctor_ai/models/analysis_result.dart';
 import 'package:plant_doctor_ai/models/leaf_category.dart';
 import 'package:plant_doctor_ai/screens/analysis_screen.dart';
 import 'package:plant_doctor_ai/services/app_preferences.dart';
+import 'package:plant_doctor_ai/services/leaf_detector.dart';
 import 'package:plant_doctor_ai/services/observation_store.dart';
 import 'package:plant_doctor_ai/widgets/leaf_image.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -301,7 +302,66 @@ void main() {
     expect(find.text('plant n°4'), findsOneWidget);
     expect(find.byKey(const Key('download-pdf')), findsOneWidget);
   });
+  testWidgets('photo refusée : plusieurs étiquettes ML Kit sans clé en double',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final store = ObservationStore();
+    await tester.runAsync(store.load);
+    final classifier = FakeClassifier();
+    await tester.pumpWidget(PlantDoctorApp(
+        store: store,
+        classifier: classifier,
+        leafDetector: const _RejectDetector(),
+        preferences: AppPreferences(onboardingDone: true),
+        showSplash: false,
+        showGuide: false));
+    await tester.pumpAndSettle();
+    final photo = (await tester.runAsync(() async {
+      final dir = await Directory.systemTemp.createTemp('pd_test');
+      final f = File('${dir.path}/chat.jpg');
+      await f.writeAsBytes([0, 1, 2, 3]);
+      return f.path;
+    }))!;
+    tester.state<NavigatorState>(find.byType(Navigator).first).push(
+        MaterialPageRoute(
+            builder: (_) => AnalysisScreen(
+                photoPath: photo, minLoadingTime: Duration.zero)));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('run-analysis')));
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('run-analysis')));
+      await Future.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('not-leaf')), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      expect(find.byKey(ValueKey('not-leaf-label-$i')), findsOneWidget);
+    }
+    expect(classifier.calls, 0); // le modèle n'est pas appelé
+  });
 }
 
 const _saine = LeafCategory.saine;
 const _taches = LeafCategory.taches;
+
+/// Détecteur qui refuse toutes les photos (ML Kit voit un chat).
+class _RejectDetector implements LeafDetector {
+  const _RejectDetector();
+
+  @override
+  Future<LeafCheck> check(String imagePath) async => const LeafCheck(
+        isLeaf: false,
+        labels: [
+          DetectedLabel('Cat', 0.92),
+          DetectedLabel('Pet', 0.81),
+          DetectedLabel('Fur', 0.64),
+        ],
+      );
+
+  @override
+  void dispose() {}
+}
