@@ -21,6 +21,55 @@ Color categorySoft(BuildContext context, LeafCategory c) =>
         ? c.color.withValues(alpha: 0.24)
         : c.container;
 
+/// Texte qui passe à la ligne entre les mots, mais ne coupe jamais un mot :
+/// si le mot le plus long ne tient pas dans la largeur, la police est réduite
+/// juste assez (sinon « Jaunissement » devenait « Jaunissemen / t » sur un
+/// petit écran).
+class UnbrokenWordsText extends StatelessWidget {
+  final String text;
+  final TextStyle style;
+  const UnbrokenWordsText(this.text, {super.key, required this.style});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final scaler = MediaQuery.textScalerOf(context);
+      final direction = Directionality.of(context);
+      // Même style que celui que Text affichera (thème + style donné).
+      var resolved = DefaultTextStyle.of(context).style.merge(style);
+      final words = text.split(' ');
+
+      double longestWord(TextStyle s) {
+        var longest = 0.0;
+        for (final word in words) {
+          final painter = TextPainter(
+            text: TextSpan(text: word, style: s),
+            textDirection: direction,
+            textScaler: scaler,
+            maxLines: 1,
+          )..layout();
+          if (painter.width > longest) longest = painter.width;
+          painter.dispose();
+        }
+        return longest;
+      }
+
+      final max = constraints.maxWidth;
+      if (max.isFinite) {
+        // Réduit la police tant que le mot le plus long dépasse (l'espacement
+        // des lettres ne rétrécit pas avec la police, d'où quelques passes).
+        for (var i = 0; i < 5; i++) {
+          final longest = longestWord(resolved);
+          if (longest <= max) break;
+          final size = resolved.fontSize ?? 14;
+          resolved = resolved.copyWith(fontSize: size * max / longest * 0.98);
+        }
+      }
+      return Text(text, style: resolved);
+    });
+  }
+}
+
 /// En-tête du résultat : icône de catégorie, nom, résumé et jauge de confiance.
 class ResultHeaderCard extends StatelessWidget {
   final AnalysisResult result;
@@ -63,7 +112,7 @@ class ResultHeaderCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(c.label,
+                      child: UnbrokenWordsText(c.label,
                           style: TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 23,
