@@ -84,7 +84,7 @@ void main() {
 
     // Test 2 : résultat du modèle ; Test 4 : aucune mention de simulation
     expect(classifier.calls, 1);
-    expect(find.text('Confiance du modèle'), findsOneWidget);
+    expect(find.text('Confiance du modèle'), findsNothing);
     expect(find.text('Taches visibles'), findsWidgets);
     expect(find.textContaining(RegExp('simulation', caseSensitive: false)),
         findsNothing);
@@ -293,9 +293,9 @@ void main() {
     await tester.tap(find.byKey(Key('open-obs-$id')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('observation-detail')), findsOneWidget);
-    expect(find.text('Confiance du modèle'), findsOneWidget);
-    expect(find.text('82 %'), findsWidgets);
-    expect(find.text('37 ms'), findsOneWidget);
+    // La confiance n'est plus affichée (ni score, ni durée d'analyse).
+    expect(find.text('Confiance du modèle'), findsNothing);
+    expect(find.text('82 %'), findsNothing);
     await tester.scrollUntilVisible(find.byKey(const Key('detail-notes')), 300,
         scrollable: find.byType(Scrollable).last);
     await tester.pumpAndSettle();
