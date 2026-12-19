@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../models/analysis_result.dart';
 import '../models/leaf_category.dart';
+import '../services/app_preferences.dart';
 import '../services/leaf_classifier.dart';
 import '../services/leaf_detector.dart';
 import '../services/reminder_service.dart';
@@ -48,16 +49,24 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
   Future<Uint8List> _imageBytes() =>
       File(widget.photoPath!).readAsBytes(); // jamais appelé sur le web
 
+  /// Photo refusée (ML Kit ou sortie « autre » du modèle) : on laisse
+  /// l'écran « Analyse en cours » visible le temps minimal, puis on explique.
+  Future<void> _rejectNotLeaf(
+      Future<void> Function() waitMin, _NotLeaf reason, bool vibrate) async {
+    await waitMin();
+    if (!mounted) return;
+    if (vibrate) HapticFeedback.heavyImpact();
+    setState(() => _notLeaf = reason);
+  }
+
   Future<void> _run() async {
     if (!_hasImage) return;
     final classifier = context.read<LeafClassifier>();
-    LeafDetector detector;
-    try {
-      detector = context.read<LeafDetector>();
-    } on ProviderNotFoundException {
-      detector = const AcceptAllLeafDetector();
-    }
-    const checkLeaf = true;
+    // Fourni par PlantDoctorApp (ML Kit sur téléphone, « tout accepter » ailleurs).
+    final detector = context.read<LeafDetector>();
+    // Réglages : vibrations et rappels (écran Paramètres).
+    final prefs = context.read<AppPreferences>();
+    final vibrate = prefs.vibrationEnabled;
     HapticFeedback.lightImpact();
     setState(() {
       _loading = true;
@@ -74,45 +83,39 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
     try {
       // Étape 1 : Google ML Kit — la photo montre-t-elle une plante ?
       // Il renvoie aussi la photo recadrée sur la feuille, si utile.
-      String? focusPath;
-      if (checkLeaf) {
-        final check = await detector.check(widget.photoPath!);
-        if (!check.isLeaf) {
-          await waitMin();
-          if (!mounted) return;
-          HapticFeedback.heavyImpact();
-          setState(() => _notLeaf = _NotLeaf(labels: check.labels));
-          return;
-        }
-        focusPath = check.focusPath;
+      final check = await detector.check(widget.photoPath!);
+      if (!check.isLeaf) {
+        await _rejectNotLeaf(waitMin, _NotLeaf(labels: check.labels), vibrate);
+        return;
       }
+      final focusPath = check.focusPath;
 
       // Étape 2 : le modèle — saine / taches / jaunissement (+ « autre »).
       await classifier.load();
       final out = await classifier.classify(focusPath != null
           ? await File(focusPath).readAsBytes()
           : await _imageBytes());
-      await waitMin();
-      if (checkLeaf && out.isNotLeaf) {
-        if (!mounted) return;
-        HapticFeedback.heavyImpact();
-        setState(() =>
-            _notLeaf = _NotLeaf(modelProbability: out.notLeafProbability));
+      if (out.isNotLeaf) {
+        await _rejectNotLeaf(waitMin, const _NotLeaf(), vibrate);
         return;
       }
+      await waitMin();
       final result = resultFromModel(out);
       if (!mounted) return;
       setState(() => _result = result);
-      // Courte vibration à l'affichage du résultat.
-      unawaited(VibrationService.resultShown());
-      // Taches / jaunissement : rappel dans 3 jours pour revérifier.
-      unawaited(ReminderService.scheduleIfNeeded(
-        result: result,
-        imageKey: widget.photoPath!,
-      ));
+      // Courte vibration à l'affichage du résultat (si activée).
+      if (vibrate) unawaited(VibrationService.resultShown());
+      // Taches / jaunissement : rappel pour revérifier (si activé).
+      if (prefs.remindersEnabled) {
+        unawaited(ReminderService.scheduleIfNeeded(
+          result: result,
+          imageKey: widget.photoPath!,
+          after: Duration(days: prefs.reminderDays),
+        ));
+      }
     } catch (e) {
       if (!mounted) return;
-      HapticFeedback.heavyImpact();
+      if (vibrate) HapticFeedback.heavyImpact();
       setState(() => _error = e is StateError ? e.message : '$e');
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -191,9 +194,8 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
         child: result == null
             ? FilledButton.icon(
                 key: const Key('run-analysis'),
-                onPressed: _notLeaf != null
-                    ? () => Navigator.maybePop(context)
-                    : _run,
+                onPressed:
+                    _notLeaf != null ? () => Navigator.maybePop(context) : _run,
                 icon: Icon(
                     _notLeaf != null
                         ? Icons.photo_camera_outlined
@@ -664,13 +666,11 @@ class _ResultView extends StatelessWidget {
 
 /// Pourquoi la photo a été refusée.
 class _NotLeaf {
-  /// Ce que ML Kit voit dans la photo (ex. Cat 92 %).
+  /// Ce que ML Kit voit dans la photo (ex. Cat 92 %). Vide quand c'est le
+  /// modèle (sortie « autre ») qui refuse la photo.
   final List<DetectedLabel> labels;
 
-  /// Probabilité « autre » donnée par le modèle (si c'est lui qui refuse).
-  final double? modelProbability;
-
-  const _NotLeaf({this.labels = const [], this.modelProbability});
+  const _NotLeaf({this.labels = const []});
 }
 
 /// Affiché quand la photo ne semble pas contenir de feuille.
@@ -699,13 +699,13 @@ class _NotLeafCard extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 10),
-          Text('Aucune photo de feuille n’a été détectée.', style: TextStyle(fontSize: 13.5, color: scheme.onSurface)),
+          Text('Aucune photo de feuille n’a été détectée.',
+              style: TextStyle(fontSize: 13.5, color: scheme.onSurface)),
           const SizedBox(height: 6),
           Text(
               'Prenez une seule feuille en photo, de près, bien éclairée, '
               'sur un fond uni.',
-              style:
-                  TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
+              style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
           if (reason.labels.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text('ON VOIT PLUTÔT',
@@ -716,8 +716,10 @@ class _NotLeafCard extends StatelessWidget {
                     color: scheme.onSurfaceVariant)),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [
-              for (var i = 0; i < reason.labels.length && i < 3; i++)
+              for (final (i, l) in reason.labels.take(3).indexed)
                 PdTag(
+                  // Clé unique par étiquette (deux voisins ne peuvent pas
+                  // avoir la même clé).
                   key: ValueKey('not-leaf-label-$i'),
                   text: reason.labels[i].label,
                   background: scheme.surfaceContainerHighest,
