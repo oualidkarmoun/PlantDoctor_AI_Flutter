@@ -650,8 +650,6 @@ class _ResultView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ResultHeaderCard(key: const Key('result-card'), result: result),
-        const SizedBox(height: 11),
-        ProbabilityCard(result: result),
         const SizedBox(height: 4),
         Align(
           child: TextButton.icon(
@@ -723,7 +721,7 @@ class _NotLeafCard extends StatelessWidget {
                   // Clé unique par étiquette (deux voisins ne peuvent pas
                   // avoir la même clé).
                   key: ValueKey('not-leaf-label-$i'),
-                  text: '${l.label} ${(l.confidence * 100).round()} %',
+                  text: reason.labels[i].label,
                   background: scheme.surfaceContainerHighest,
                   foreground: scheme.onSurfaceVariant,
                 ),

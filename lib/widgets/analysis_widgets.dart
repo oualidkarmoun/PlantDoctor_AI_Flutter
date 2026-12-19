@@ -4,7 +4,6 @@ import '../data/category_sheets.dart';
 import '../models/analysis_result.dart';
 import '../models/leaf_category.dart';
 import 'pd_ui.dart';
-import 'score_gauge.dart';
 
 /// Composants d'affichage d'une analyse, communs à l'écran de résultat
 /// et au détail d'une observation de l'historique.
@@ -21,7 +20,7 @@ Color categorySoft(BuildContext context, LeafCategory c) =>
         ? c.color.withValues(alpha: 0.24)
         : c.container;
 
-/// En-tête du résultat : icône de catégorie, nom, résumé et jauge de confiance.
+/// En-tête du résultat : icône de catégorie, nom et résumé.
 class ResultHeaderCard extends StatelessWidget {
   final AnalysisResult result;
   final String overline;
@@ -75,12 +74,6 @@ class ResultHeaderCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 10),
-            ScoreGauge(
-                value: result.score,
-                color: ink,
-                caption: 'confiance',
-                size: 92),
           ]),
           const SizedBox(height: 12),
           Container(
@@ -96,13 +89,6 @@ class ResultHeaderCard extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                     color: ink)),
           ),
-          if (result.isLowConfidence) ...[
-            const SizedBox(height: 10),
-            const PdNotice(
-                icon: Icons.warning_amber_rounded,
-                text:
-                    'Confiance faible : le résultat est peu fiable. Reprenez une photo nette, en lumière naturelle.'),
-          ],
         ],
       ),
     );

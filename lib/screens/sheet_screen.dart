@@ -118,11 +118,6 @@ class _SheetScreenState extends State<SheetScreen> {
                       const SizedBox(height: 4),
                       Wrap(spacing: 6, runSpacing: 4, children: [
                         CategoryPill(category: r.category),
-                        PdTag(
-                          text: 'CONFIANCE ${(r.score * 100).round()} %',
-                          background: scheme.surfaceContainerHigh,
-                          foreground: scheme.onSurfaceVariant,
-                        ),
                       ]),
                     ]),
               ),
