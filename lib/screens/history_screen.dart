@@ -332,7 +332,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     CategoryPill(category: o.category),
                     const SizedBox(height: 4),
                     Text(
-                        formatShortDay(o.date),
+                        '${formatShortDay(o.date)} · '
+                        'Confiance ${(o.score * 100).round()} %',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
