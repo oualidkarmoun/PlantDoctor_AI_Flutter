@@ -186,20 +186,6 @@ class PdfReportService {
                 style: pw.TextStyle(fontSize: 9.5, color: catColor)),
           ),
           pw.SizedBox(height: 10),
-          pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-            pw.Text('${(o.score * 100).round()} %',
-                style: pw.TextStyle(
-                    fontSize: 26,
-                    fontWeight: pw.FontWeight.bold,
-                    color: _forest)),
-            pw.SizedBox(width: 6),
-            pw.Padding(
-              padding: const pw.EdgeInsets.only(bottom: 5),
-              child: pw.Text('de confiance',
-                  style: const pw.TextStyle(fontSize: 10, color: _inkSoft)),
-            ),
-          ]),
-          pw.SizedBox(height: 4),
           infoRow('Méthode', 'Modèle IA embarqué (hors ligne)'),
           if (o.inferenceMs != null) infoRow('Durée', '${o.inferenceMs} ms'),
           infoRow('Référence', '#${o.id}'),
@@ -275,16 +261,6 @@ class PdfReportService {
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [photoWidget, pw.SizedBox(width: 16), summary]),
         ),
-        if (result.isLowConfidence) ...[
-          pw.SizedBox(height: 8),
-          box(
-            pw.Text(
-                'Confiance faible : le résultat est peu fiable. Reprendre une photo nette, en lumière naturelle.',
-                style: const pw.TextStyle(fontSize: 9.5, color: _sandInk)),
-            color: _sand,
-            border: _sand,
-          ),
-        ],
         pw.SizedBox(height: 8),
         box(pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
