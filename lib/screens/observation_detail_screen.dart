@@ -126,9 +126,7 @@ class ObservationDetailScreen extends StatelessWidget {
             overline: 'ANALYSE DU ${formatDateTime(o.date).toUpperCase()}',
           ),
           const SizedBox(height: 11),
-          if (o.probabilities.isNotEmpty)
-            ProbabilityCard(result: result)
-          else
+          if (o.probabilities.isEmpty)
             PdCard(
               child: Row(children: [
                 Icon(Icons.info_outline, size: 18, color: scheme.primary),
