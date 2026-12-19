@@ -648,6 +648,8 @@ class _ResultView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ResultHeaderCard(key: const Key('result-card'), result: result),
+        const SizedBox(height: 11),
+        ProbabilityCard(result: result),
         const SizedBox(height: 4),
         Align(
           child: TextButton.icon(
@@ -719,7 +721,7 @@ class _NotLeafCard extends StatelessWidget {
               for (var i = 0; i < reason.labels.length && i < 3; i++)
                 PdTag(
                   key: ValueKey('not-leaf-label-$i'),
-                  text: reason.labels[i].label,
+                  text: '${reason.labels[i].label} ${(reason.labels[i].confidence * 100).round()} %',
                   background: scheme.surfaceContainerHighest,
                   foreground: scheme.onSurfaceVariant,
                 ),

@@ -24,7 +24,7 @@ class HomeWidgetService {
     return {
       'widget_title': latest.category.label,
       'widget_details':
-          formatDay(latest.date),
+          'Confiance : ${(latest.score * 100).round()} % · ${formatDay(latest.date)}',
       'widget_color':
           '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
     };
