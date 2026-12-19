@@ -10,7 +10,6 @@ class ShareService {
   static String shareText(AnalysisResult r, {String? leafName}) {
     return [
       'PlantDoctor AI : ${r.category.label}',
-      'Confiance : ${(r.score * 100).round()} %',
       if (leafName != null) leafName,
     ].join('\n');
   }

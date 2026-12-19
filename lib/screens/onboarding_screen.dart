@@ -47,7 +47,7 @@ const guideSteps = [
     [
       (
         Icons.auto_awesome_outlined,
-        'Résultat et confiance en quelques secondes'
+        'Résultat de l’analyse en quelques secondes'
       )
     ],
   ),
