@@ -24,8 +24,6 @@ class PdfReportService {
   static const _inkSoft = PdfColor.fromInt(0xFF536458);
   static const _line = PdfColor.fromInt(0xFFDDE6D7);
   static const _track = PdfColor.fromInt(0xFFE4EAE0);
-  static const _sand = PdfColor.fromInt(0xFFFAEECF);
-  static const _sandInk = PdfColor.fromInt(0xFF5D471C);
 
   static PdfColor _pdf(int argb) => PdfColor.fromInt(argb);
 
@@ -65,7 +63,6 @@ class PdfReportService {
     final photo = await _photo(o.imagePath);
     final logo = pw.MemoryImage(
         (await rootBundle.load('assets/images/logo.png')).buffer.asUint8List());
-    final result = o.toResult();
     final c = o.category;
     final sheet = categorySheets[c]!;
     final catColor = _pdf(c.strong.toARGB32());

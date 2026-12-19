@@ -721,7 +721,7 @@ class _NotLeafCard extends StatelessWidget {
                   // Clé unique par étiquette (deux voisins ne peuvent pas
                   // avoir la même clé).
                   key: ValueKey('not-leaf-label-$i'),
-                  text: reason.labels[i].label,
+                  text: l.label,
                   background: scheme.surfaceContainerHighest,
                   foreground: scheme.onSurfaceVariant,
                 ),

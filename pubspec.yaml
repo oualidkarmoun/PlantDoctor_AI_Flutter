@@ -20,9 +20,10 @@ version: 1.0.0+1
 
 environment:
   sdk: ^3.5.0
-  # Même version de Flutter pour toute l'équipe : sinon pubspec.lock change
-  # à chaque pull. Une autre version -> `flutter pub get` refuse et l'indique.
-  flutter: ">=3.47.9 <3.48.0"
+  # Toute l'équipe reste sur Flutter 3.47.x (de 3.47.0 à 3.47.9 acceptées) :
+  # sinon pubspec.lock change à chaque pull. Une autre version (3.48, 3.50…)
+  # -> `flutter pub get` refuse et l'indique.
+  flutter: ">=3.47.0 <3.48.0"
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions

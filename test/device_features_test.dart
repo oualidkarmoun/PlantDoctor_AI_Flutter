@@ -50,11 +50,11 @@ void main() {
     expect(reloaded.reminderDays, 7);
   });
 
-  test('texte de partage : catégorie et score', () {
+  test('texte de partage : catégorie, sans score de confiance', () {
     const r = AnalysisResult(category: LeafCategory.taches, score: 0.87);
     final text = ShareService.shareText(r, leafName: 'Image 03 · Tomate');
     expect(text, contains('Taches visibles'));
-    expect(text, contains('Confiance : 87 %'));
+    expect(text, isNot(contains('Confiance')));
     expect(text, contains('Image 03 · Tomate'));
   });
 
@@ -68,7 +68,7 @@ void main() {
     );
     final data = HomeWidgetService.widgetData(obs);
     expect(data['widget_title'], 'Jaunissement');
-    expect(data['widget_details'], 'Confiance : 92 % · 16/12/2026');
+    expect(data['widget_details'], '16/12/2026');
     expect(data['widget_color'], '#C79100');
     expect(
         HomeWidgetService.widgetData(null)['widget_title'], 'Aucune analyse');
