@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:integration_test/integration_test.dart';
 import 'package:plant_doctor_ai/models/leaf_category.dart';
+import 'package:plant_doctor_ai/services/leaf_detector.dart';
 import 'package:plant_doctor_ai/services/mlkit_leaf_detector.dart';
 import 'package:plant_doctor_ai/services/tflite_leaf_classifier.dart';
 
@@ -118,5 +119,43 @@ void main() {
       final check = await detector.check(await save(greyJpg(), 'grey'));
       expect(check.isLeaf, isFalse);
     });
+
+    /// Objet de couleur chaude (bois, carton, beige, jaune) : ces teintes
+    /// sont dans la plage « couleur de feuille » (jaune → vert) mais ce
+    /// n'est pas une plante.
+    Uint8List warmObjectJpg(int r, int g, int b) {
+      final im = img.Image(width: 400, height: 400);
+      for (final p in im) {
+        final n = ((p.x * 3 + p.y * 5) % 24) - 12; // grain du bois / carton
+        p
+          ..r = (r + n).clamp(0, 255)
+          ..g = (g + n).clamp(0, 255)
+          ..b = (b + n).clamp(0, 255);
+      }
+      return img.encodeJpg(im);
+    }
+
+    testWidgets('une table en bois n’est pas une plante', (tester) async {
+      final check = await detector
+          .check(await save(warmObjectJpg(200, 160, 100), 'bois'));
+      expect(check.isLeaf, isFalse, reason: _labels(check));
+    });
+
+    testWidgets('un carton beige n’est pas une plante', (tester) async {
+      final check = await detector
+          .check(await save(warmObjectJpg(220, 200, 160), 'carton'));
+      expect(check.isLeaf, isFalse, reason: _labels(check));
+    });
+
+    testWidgets('un objet jaune n’est pas une plante', (tester) async {
+      final check = await detector
+          .check(await save(warmObjectJpg(235, 200, 40), 'jaune'));
+      expect(check.isLeaf, isFalse, reason: _labels(check));
+    });
   });
 }
+
+/// Étiquettes ML Kit lisibles dans le message d'un test qui échoue.
+String _labels(LeafCheck c) => c.labels
+    .map((l) => '${l.label} ${(l.confidence * 100).round()} %')
+    .join(', ');
