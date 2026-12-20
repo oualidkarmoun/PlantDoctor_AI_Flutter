@@ -19,7 +19,7 @@ Mini-projet 09 — Développement mobile multiplateforme, ENIAD Berkane, filièr
 3. **Analyse en 2 étapes**, sans Internet :
    * Google ML Kit vérifie que la photo montre bien une plante, sinon la photo est refusée avec une explication ;
    * le modèle TFLite classe la feuille : saine, taches ou jaunissement.
-4. **Résultat** : la catégorie, et pour une feuille malade la répartition des symptômes (part de taches et de jaunissement). Aucun score de confiance n'est affiché.
+4. **Résultat** : la catégorie, et pour une feuille malade la répartition des symptômes (part de taches et de jaunissement).
 5. **Fiche d'observation** : indices visibles, conseils de vérification, limites, et une note personnelle.
 6. **Historique** : toutes les observations enregistrées, avec leur photo, leur date et leur note.
 
