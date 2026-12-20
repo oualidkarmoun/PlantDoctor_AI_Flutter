@@ -44,12 +44,26 @@ abstract class LeafClassifier {
 }
 
 /// Construit un AnalysisResult à partir de la sortie du modèle.
+///
+/// Décision en deux étapes :
+///  1. saine ou malade ? On compare « saine » à « taches + jaunissement ».
+///     Ex. saine 45 %, jaunissement 35 %, taches 20 % -> malade (55 %) :
+///     la feuille n'est déclarée saine que si elle l'est vraiment.
+///  2. si malade : le symptôme le plus probable (taches ou jaunissement).
+///     La confiance est alors celle d'être malade (taches + jaunissement).
 AnalysisResult resultFromModel(ClassifierOutput out) {
-  final best = out.best;
+  final p = out.probabilities;
+  final saine = p[LeafCategory.saine] ?? 0;
+  final taches = p[LeafCategory.taches] ?? 0;
+  final jaune = p[LeafCategory.jaunissement] ?? 0;
+  final sick = taches + jaune;
+  final healthy = saine >= sick;
   return AnalysisResult(
-    category: best,
-    score: out.probabilities[best] ?? 0,
-    probabilities: out.probabilities,
+    category: healthy
+        ? LeafCategory.saine
+        : (jaune > taches ? LeafCategory.jaunissement : LeafCategory.taches),
+    score: healthy ? saine : sick,
+    probabilities: p,
     inferenceTime: out.inferenceTime,
   );
 }

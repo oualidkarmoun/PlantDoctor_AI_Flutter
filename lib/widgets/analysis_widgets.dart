@@ -89,23 +89,37 @@ class ResultHeaderCard extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                     color: ink)),
           ),
+          if (result.secondaryDisease != null) ...[
+            const SizedBox(height: 10),
+            PdNotice(
+                icon: result.secondaryDisease!.icon,
+                text:
+                    '${result.secondaryDisease == LeafCategory.taches ? 'Des taches sont aussi présentes' : 'Un jaunissement est aussi présent'} : ${((result.diseaseShares[result.secondaryDisease!] ?? 0) * 100).round()} % des symptômes. La feuille est à la fois jaunie et tachée.'),
+          ],
         ],
       ),
     );
   }
 }
 
-/// « Confiance du modèle » : une barre colorée par catégorie,
-/// la catégorie retenue mise en avant.
+/// « Répartition des symptômes » d'une feuille malade : la part de taches
+/// et de jaunissement (total 100 %), car une feuille peut avoir les deux.
+/// Pas de confiance affichée. Une feuille saine n'a pas cette carte : son
+/// en-tête « Feuille saine » suffit (voir [showsSymptomCard]).
 class ProbabilityCard extends StatelessWidget {
   final AnalysisResult result;
   const ProbabilityCard({super.key, required this.result});
 
+  /// La carte n'a de sens que pour une feuille malade analysée par le modèle.
+  static bool showsSymptomCard(AnalysisResult r) =>
+      !r.isHealthy && r.probabilities.isNotEmpty;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final probs = [...LeafCategory.values]..sort((a, b) =>
-        (result.probabilities[b] ?? 0).compareTo(result.probabilities[a] ?? 0));
+    final shares = result.diseaseShares;
+    final probs = shares.keys.toList()
+      ..sort((a, b) => shares[b]!.compareTo(shares[a]!));
     final ms = result.inferenceTime?.inMilliseconds;
     return PdCard(
       padding: const EdgeInsets.all(16),
@@ -116,7 +130,7 @@ class ProbabilityCard extends StatelessWidget {
             Icon(Icons.insights_rounded, size: 19, color: scheme.primary),
             const SizedBox(width: 8),
             Expanded(
-              child: Text('Confiance du modèle',
+              child: Text('Répartition des symptômes',
                   style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -131,13 +145,13 @@ class ProbabilityCard extends StatelessWidget {
               ),
           ]),
           const SizedBox(height: 4),
-          Text('Probabilité attribuée à chaque catégorie par le modèle IA.',
+          Text('Feuille malade : part de chaque symptôme visible.',
               style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
           const SizedBox(height: 12),
           for (final c in probs) ...[
             _ProbabilityRow(
               category: c,
-              value: result.probabilities[c] ?? 0,
+              value: shares[c] ?? 0,
               selected: c == result.category,
             ),
             if (c != probs.last) const SizedBox(height: 12),
