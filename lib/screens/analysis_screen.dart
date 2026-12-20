@@ -638,7 +638,7 @@ class _CornersPainter extends CustomPainter {
   bool shouldRepaint(_CornersPainter old) => false;
 }
 
-/// Résultat : en-tête, confiance du modèle, relance.
+/// Résultat : en-tête, répartition des symptômes (feuille malade), relance.
 class _ResultView extends StatelessWidget {
   final AnalysisResult result;
   final VoidCallback onRerun;
@@ -650,6 +650,10 @@ class _ResultView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ResultHeaderCard(key: const Key('result-card'), result: result),
+        if (ProbabilityCard.showsSymptomCard(result)) ...[
+          const SizedBox(height: 11),
+          ProbabilityCard(result: result),
+        ],
         const SizedBox(height: 4),
         Align(
           child: TextButton.icon(
