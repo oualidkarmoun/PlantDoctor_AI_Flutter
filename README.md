@@ -7,8 +7,6 @@ hors ligne**, par un modèle d'IA que nous avons entraîné (MobileNetV2, TFLite
 
 Mini-projet 09 — Développement mobile multiplateforme, ENIAD Berkane, filière IA, 2026-2027.
 
-> ⚠️ Ce n'est **pas** un diagnostic phytosanitaire. L'application décrit ce qui
-> est visible sur la feuille et ne prescrit **aucun traitement**.
 
 ---
 
