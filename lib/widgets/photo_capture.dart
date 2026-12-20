@@ -6,19 +6,24 @@ import '../screens/camera_screen.dart';
 import '../services/photo_service.dart';
 
 /// Bouton caméra : prendre une photo de la feuille, puis l'analyser.
-Future<void> captureAndAnalysePhoto(BuildContext context) =>
-    _analyse(context, () async {
-      return Navigator.push<String>(
-          context, MaterialPageRoute(builder: (_) => const CameraScreen()));
-    });
+/// L'écran d'analyse propose « Reprendre la photo » avant de lancer.
+Future<void> captureAndAnalysePhoto(BuildContext context) {
+  final navigator = Navigator.of(context);
+  return _analyse(
+    context,
+    () => navigator
+        .push<String>(MaterialPageRoute(builder: (_) => const CameraScreen())),
+    'Reprendre la photo',
+  );
+}
 
 /// Onglet Galerie : choisir une photo dans la galerie du téléphone,
-/// puis l'analyser.
+/// puis l'analyser (« Choisir une autre photo » avant de lancer).
 Future<void> pickAndAnalysePhoto(BuildContext context) =>
-    _analyse(context, PhotoService.pickFromGallery);
+    _analyse(context, PhotoService.pickFromGallery, 'Choisir une autre photo');
 
-Future<void> _analyse(
-    BuildContext context, Future<String?> Function() getPhoto) async {
+Future<void> _analyse(BuildContext context, Future<String?> Function() getPhoto,
+    String retakeLabel) async {
   if (kIsWeb) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -29,8 +34,13 @@ Future<void> _analyse(
   try {
     final path = await getPhoto();
     if (path == null || !context.mounted) return;
-    Navigator.push(context,
-        MaterialPageRoute(builder: (_) => AnalysisScreen(photoPath: path)));
+    Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => AnalysisScreen(
+                photoPath: path,
+                retakePhoto: getPhoto,
+                retakeLabel: retakeLabel)));
   } catch (e) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

@@ -26,10 +26,20 @@ class AnalysisScreen extends StatefulWidget {
   /// quelques millisecondes, on laisse le temps de voir les étapes.
   final Duration minLoadingTime;
 
+  /// Reprend une photo (caméra) ou en choisit une autre (galerie) avant
+  /// l'analyse. Renvoie le nouveau chemin, ou null si annulé.
+  /// Sans elle, le bouton « Reprendre » n'est pas affiché.
+  final Future<String?> Function()? retakePhoto;
+
+  /// Texte du bouton : « Reprendre la photo » ou « Choisir une autre photo ».
+  final String retakeLabel;
+
   const AnalysisScreen({
     super.key,
     this.photoPath,
     this.minLoadingTime = const Duration(milliseconds: 2400),
+    this.retakePhoto,
+    this.retakeLabel = 'Reprendre la photo',
   });
 
   @override
@@ -57,6 +67,35 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
     if (!mounted) return;
     if (vibrate) HapticFeedback.heavyImpact();
     setState(() => _notLeaf = reason);
+  }
+
+  /// Nouvelle photo : remplace cet écran par celui de la nouvelle photo.
+  Future<void> _retake() async {
+    final retake = widget.retakePhoto;
+    if (retake == null) return;
+    HapticFeedback.selectionClick();
+    final String? path;
+    try {
+      path = await retake();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("Impossible d'ouvrir l'image : $e")));
+      }
+      return;
+    }
+    if (path == null || !mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AnalysisScreen(
+          photoPath: path,
+          minLoadingTime: widget.minLoadingTime,
+          retakePhoto: widget.retakePhoto,
+          retakeLabel: widget.retakeLabel,
+        ),
+      ),
+    );
   }
 
   Future<void> _run() async {
@@ -192,18 +231,39 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       ),
       bottomNavigationBar: PdBottomAction(
         child: result == null
-            ? FilledButton.icon(
-                key: const Key('run-analysis'),
-                onPressed:
-                    _notLeaf != null ? () => Navigator.maybePop(context) : _run,
-                icon: Icon(
-                    _notLeaf != null
-                        ? Icons.photo_camera_outlined
-                        : Icons.auto_awesome_rounded,
-                    size: 20),
-                label: Text(_notLeaf != null
-                    ? 'Choisir une autre photo'
-                    : "Lancer l'analyse"),
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton.icon(
+                    key: const Key('run-analysis'),
+                    onPressed: _notLeaf == null
+                        ? _run
+                        : widget.retakePhoto != null
+                            ? _retake
+                            : () => Navigator.maybePop(context),
+                    icon: Icon(
+                        _notLeaf != null
+                            ? Icons.photo_camera_outlined
+                            : Icons.auto_awesome_rounded,
+                        size: 20),
+                    label: Text(_notLeaf != null
+                        ? (widget.retakePhoto != null
+                            ? widget.retakeLabel
+                            : 'Choisir une autre photo')
+                        : "Lancer l'analyse"),
+                  ),
+                  // Photo refusée : le bouton principal propose déjà d'en changer.
+                  if (widget.retakePhoto != null && _notLeaf == null) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      key: const Key('retake-photo'),
+                      onPressed: _retake,
+                      icon: const Icon(Icons.refresh_rounded, size: 20),
+                      label: Text(widget.retakeLabel),
+                    ),
+                  ],
+                ],
               )
             : FilledButton.icon(
                 key: const Key('open-sheet'),

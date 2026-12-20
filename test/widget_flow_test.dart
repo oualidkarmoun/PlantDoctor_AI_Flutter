@@ -121,6 +121,54 @@ void main() {
     expect(store.observations.single.imagePath, photo);
   });
 
+  testWidgets('nouvelle analyse : « Reprendre la photo » remplace la photo',
+      (tester) async {
+    final classifier = FakeClassifier();
+    await pumpApp(tester, classifier: classifier);
+    final (first, second) = (await tester.runAsync(() async {
+      final dir = await Directory.systemTemp.createTemp('pd_retake');
+      final a = File('${dir.path}/premiere.jpg');
+      final b = File('${dir.path}/deuxieme.jpg');
+      await a.writeAsBytes([0, 1, 2, 3]);
+      await b.writeAsBytes([4, 5, 6, 7]);
+      return (a.path, b.path);
+    }))!;
+    var retakes = 0;
+
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(MaterialPageRoute(
+            builder: (_) => AnalysisScreen(
+                photoPath: first,
+                minLoadingTime: Duration.zero,
+                retakePhoto: () async {
+                  retakes++;
+                  return second;
+                })));
+    await tester.pumpAndSettle();
+
+    // Le bouton est sous « Lancer l'analyse ».
+    final run = find.byKey(const Key('run-analysis'));
+    final retake = find.byKey(const Key('retake-photo'));
+    expect(retake, findsOneWidget);
+    expect(find.text('Reprendre la photo'), findsOneWidget);
+    expect(
+        tester.getTopLeft(retake).dy, greaterThan(tester.getTopLeft(run).dy));
+
+    await tester.tap(retake);
+    await tester.pumpAndSettle();
+
+    // Nouvelle photo, toujours avant l'analyse : rien n'a été analysé.
+    expect(retakes, 1);
+    expect(classifier.calls, 0);
+    expect(find.byKey(const Key('run-analysis')), findsOneWidget);
+    expect(find.byKey(const Key('retake-photo')), findsOneWidget);
+    expect(tester.widget<AnalysisScreen>(find.byType(AnalysisScreen)).photoPath,
+        second);
+    // Retour : on revient à l'accueil, pas à l'ancienne photo.
+    expect(find.byType(AnalysisScreen), findsOneWidget);
+  });
+
   testWidgets('historique : filtre, modification et suppression',
       (tester) async {
     final store = await pumpApp(tester);
