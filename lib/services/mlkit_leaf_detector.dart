@@ -51,10 +51,14 @@ class MlKitLeafDetector implements LeafDetector {
   /// eux AUCUNE étiquette végétale au-dessus de 30 %.
   static const double plantThreshold = 0.3;
 
-  /// Part minimale de la photo (en pixels) de couleur de feuille (vert,
-  /// vert-jaune, jaune) pour l'accepter même si ML Kit ne dit pas « Plant ».
-  /// Gros plan d'une feuille : ML Kit répond souvent « Pattern » ou
-  /// « Texture », alors que la photo est presque entièrement verte.
+  /// Part minimale de la photo (en pixels) VRAIMENT verte pour l'accepter
+  /// même si ML Kit ne dit pas « Plant ». Gros plan d'une feuille : ML Kit
+  /// répond souvent « Pattern » ou « Texture », alors que la photo est
+  /// presque entièrement verte.
+  ///
+  /// Seul le vert compte ici ([isGreenColor]), pas le jaune : sinon une
+  /// table en bois, un carton ou un mur beige (« Pattern 80 %, Metal 46 % »)
+  /// étaient acceptés comme des feuilles sans l'avis de ML Kit.
   static const double leafColorRatio = 0.25;
 
   /// Le recadrage n'est tenté que s'il retire vraiment du fond.
@@ -76,14 +80,14 @@ class MlKitLeafDetector implements LeafDetector {
   Future<LeafCheck> check(String imagePath) async {
     // Recadrage carré sur la zone verte (hors du fil principal) : sert à la
     // 2e passe ML Kit ET au modèle de diagnostic.
-    final (cropPath, greenRatio) =
+    final (cropPath, trueGreenRatio) =
         await Isolate.run(() => _cropToGreen(imagePath));
 
     // Passe 1 : la photo entière. Acceptée si ML Kit voit une plante, ou si
-    // la photo est en bonne partie de couleur de feuille (gros plan : ML Kit
-    // répond alors souvent « Pattern » ou « Texture »).
+    // la photo est en bonne partie verte (gros plan : ML Kit répond alors
+    // souvent « Pattern » ou « Texture »).
     final full = await _label(imagePath);
-    if (_hasPlant(full) || greenRatio >= leafColorRatio) {
+    if (_hasPlant(full) || trueGreenRatio >= leafColorRatio) {
       return LeafCheck(isLeaf: true, labels: full, focusPath: cropPath);
     }
 
@@ -106,7 +110,7 @@ class MlKitLeafDetector implements LeafDetector {
   /// Recadre la photo sur la zone verte (en carré) et l'enregistre dans un
   /// fichier temporaire. Renvoie null s'il n'y a pas de zone verte ou si le
   /// recadrage ne retirerait presque rien. Renvoie aussi la part de la photo
-  /// qui a une couleur de feuille (0..1). Exécuté hors du fil principal.
+  /// qui est vraiment verte (0..1). Exécuté hors du fil principal.
   static Future<(String?, double)> _cropToGreen(String imagePath) async {
     final bytes = await File(imagePath).readAsBytes();
     final decoded = img.decodeImage(bytes);
@@ -115,7 +119,7 @@ class MlKitLeafDetector implements LeafDetector {
 
     final found = findGreenRegion(image);
     if (found == null) return (null, 0.0);
-    final ratio = found.greenRatio;
+    final ratio = found.trueGreenRatio;
     final region = found.squared(image.width, image.height);
     final area = (region.width * region.height) / (image.width * image.height);
     if (area > maxCropArea) return (null, ratio);
