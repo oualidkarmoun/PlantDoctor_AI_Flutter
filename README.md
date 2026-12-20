@@ -10,7 +10,6 @@ galerie → analyse → fiche → historique. Deux modes d'analyse :
 | **Simulation locale** (MVP demandé) | Table prédéfinie *image → catégorie* (`lib/data/leaf_catalog.dart`). Score **fictif** et stable. Aucun calcul d'IA. | « simulation locale — résultat illustratif » |
 | **Modèle TFLite** (amélioration facultative §9) | MobileNetV2 entraîné par nous sur PlantVillage, exécuté **sur le téléphone, hors ligne**. Probabilités réelles, comparaison avec les données locales, alerte si la confiance est faible. | « modèle IA expérimental — non validé agronomiquement » |
 
-> ⚠️ Ce n'est **pas** un diagnostic phytosanitaire. L'application ne prescrit **aucun traitement**.
 
 ---
 
