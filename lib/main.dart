@@ -42,7 +42,7 @@ class PlantDoctorApp extends StatelessWidget {
   final LeafDetector leafDetector;
   final bool showSplash;
 
-  /// Afficher le guide d'utilisation à chaque démarrage.
+  /// Forcer l'affichage du guide, même s'il a déjà été vu (tests).
   final bool showGuide;
 
   const PlantDoctorApp({
@@ -52,7 +52,7 @@ class PlantDoctorApp extends StatelessWidget {
     this.preferences,
     this.leafDetector = const AcceptAllLeafDetector(),
     this.showSplash = true,
-    this.showGuide = true,
+    this.showGuide = false,
   });
 
   @override
@@ -67,7 +67,9 @@ class PlantDoctorApp extends StatelessWidget {
       ],
       child: Consumer<AppPreferences>(
         builder: (context, prefs, _) {
-          // Le guide s'affiche à chaque démarrage (bouton « Passer »).
+          // Le guide s'affiche seulement au premier lancement : une fois
+          // terminé, onboardingDone est enregistré. Il reste accessible
+          // depuis Paramètres > Guide d'utilisation.
           final Widget start = showGuide || !prefs.onboardingDone
               ? const OnboardingScreen()
               : const AppShell();
